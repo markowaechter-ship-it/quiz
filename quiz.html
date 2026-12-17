@@ -245,7 +245,7 @@ function side(s){
 }
 function audioButton(){
  const b=$('sound'), enabled=!!window.PixelAudio?.enabled();
- b.textContent=enabled?'Ton aus':'Ton an';b.setAttribute?.('aria-pressed',String(enabled));
+ b.textContent=enabled?'🔊 Ton an':'🔇 Ton aus';b.setAttribute?.('aria-pressed',String(enabled));b.title=enabled?'Tippen zum Ausschalten':'Tippen zum Einschalten';
 }
 function revealPersonal(s){
  if(s.selected===undefined)return false;
@@ -308,11 +308,18 @@ function present(s,player,screen,before){
  scoreNode.textContent=fmt.format(from)+' Punkte';window.requestAnimationFrame(step);
 }
 if($('viewmode'))$('viewmode').onclick=()=>setViewMode(viewMode()==='remote'?'full':'remote');
+// Remember the sound choice. Browsers only allow audio after a tap, so a
+// saved "on" switches back on with the first tap anywhere on the page.
+const soundKey='pixel-quiz-sound';
+document.addEventListener?.('pointerdown',async e=>{
+ if(storage('local','getItem',soundKey)!=='on'||window.PixelAudio?.enabled?.()||e.target?.closest?.('#sound'))return;
+ try{await window.PixelAudio?.toggle?.();audioButton();}catch{}
+},{capture:true});
 $('sound').onclick=async()=>{
  try{
   if(!window.PixelAudio)return msg('Ton ist in diesem Browser nicht verfügbar.');
-  const enabled=await window.PixelAudio.toggle();audioButton();
-  if(enabled&&!window.PixelAudio.speechAvailable?.())msg('Ton an. Ohne installierte deutsche Stimme spielt Pixel Arcade-Töne.');else msg('');
+  const enabled=await window.PixelAudio.toggle();audioButton();storage('local','setItem',soundKey,enabled?'on':'off');
+  if(enabled)window.PixelAudio.sfx?.('coin');msg('');
  }catch{audioButton();msg('Ton konnte nicht aktiviert werden.');}
 };
 function estimateStage(q,settling){

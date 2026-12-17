@@ -50,7 +50,7 @@ Umschalten geht jederzeit über das 📱/📺-Symbol oben. Für Runden per Video
 
 Bei einem kurzen Verbindungsunterbruch versucht Pixel-Quiz den aktuellen Raum automatisch wieder zu laden. Nach dem Schliessen eines Tabs kann dieselbe Browser-Installation die zuletzt gespielte Runde wieder öffnen, solange der Raum noch läuft. Räume bleiben nicht über einen Serverneustart hinweg erhalten.
 
-«Ton an» aktiviert Pixels Stimme, Arcade-Töne und Musik pro Gerät. Musik spielt nur auf dem Spielschirm und auf Handys in der Ansicht «Aufs Handy». Auf Handys vibriert es beim Einloggen der Antwort und bei der Auflösung. Die Stimme nutzt eine lokal installierte deutsche Stimme. Ist keine da, bleiben die Original-Töne und alle Hinweise weiterhin als Text sichtbar.
+Der Ton-Knopf oben zeigt den Zustand: «🔇 Ton aus» oder «🔊 Ton an». Antippen schaltet um, zur Bestätigung klingt eine Münze. Die Wahl wird pro Gerät gemerkt und beim ersten Antippen der Seite wieder eingeschaltet. Ton umfasst Pixels Stimme, Arcade-Töne und Musik. Musik spielt nur auf dem Spielschirm und auf Handys in der Ansicht «Aufs Handy». Auf Handys vibriert es beim Einloggen der Antwort und bei der Auflösung. Die Stimme nutzt eine lokal installierte deutsche Stimme. Ist keine da, bleiben die Original-Töne und alle Hinweise weiterhin als Text sichtbar.
 
 ## Gratis-Testhosting über Render
 

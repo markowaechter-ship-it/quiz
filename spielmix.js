@@ -1,10 +1,10 @@
 'use strict';
 const {randomInt}=require('node:crypto');
 const rounds=[
- {type:'estimate',category:'Tierwelt',text:'Wie viele Herzen hat ein Oktopus?',value:3,unit:'Herzen'},
- {type:'estimate',category:'Sport',text:'Wie viele Felder hat ein normales Schachbrett?',value:64,unit:'Felder'},
- {type:'estimate',category:'Schweiz',text:'Wie viele Kantone hat die Schweiz?',value:26,unit:'Kantone'},
- {type:'estimate',category:'Küche',text:'Bei wie vielen Grad Celsius gefriert reines Wasser bei normalem Luftdruck?',value:0,unit:'°C'},
+ {type:'estimate',category:'Vögel & andere Tiere',text:'Wie viele Herzen hat ein Oktopus?',value:3,unit:'Herzen'},
+ {type:'estimate',category:'Brett- & Denkspiele',text:'Wie viele Felder hat ein normales Schachbrett?',value:64,unit:'Felder'},
+ {type:'estimate',category:'Schweiz: Kultur & Symbole',text:'Wie viele Kantone hat die Schweiz?',value:26,unit:'Kantone'},
+ {type:'estimate',category:'Physik',text:'Bei wie vielen Grad Celsius gefriert reines Wasser bei normalem Luftdruck?',value:0,unit:'°C'},
 ];
 const modes={classic:'Klassiker',estimate:'Schätzduell'};
 function pick(demo){

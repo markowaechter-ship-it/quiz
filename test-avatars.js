@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),{spawn}=require('node:child_process'),{catalog,image}=require('./avatars');
-const port=18797, p=spawn(process.execPath,[__dirname+'/server.js'],{env:{...process.env,PORT:String(port),PUBLIC_ORIGIN:'',RENDER_EXTERNAL_URL:''},stdio:['ignore','pipe','inherit']});
+const port=18797, p=spawn(process.execPath,[__dirname+'/server.js'],{env:{...process.env,PORT:String(port),SPIELSTAND:'aus',PUBLIC_ORIGIN:'',RENDER_EXTERNAL_URL:''},stdio:['ignore','pipe','inherit']});
 const ready=new Promise((yes,no)=>{p.stdout.once('data',yes);p.once('exit',n=>no(Error('Server exit '+n)))});
 const base='http://127.0.0.1:'+port;
 async function api(path,body,status=200){

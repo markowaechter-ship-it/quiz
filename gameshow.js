@@ -1,6 +1,6 @@
 'use strict';
 const {randomInt}=require('node:crypto');
-const verlauf=require('./verlauf');
+const verlauf=require('./verlauf'), bluff=require('./bluff'), ereignisse=require('./ereignisse');
 const weird=[
  ['Majas Vater hat vier Kinder: Nord, Ost, Süd und …?',['West','Maja','Kompass','GPS'],1,'West war so nah dran. Geografisch jedenfalls.'],
  ['Du überholst im Rennen die Person auf Platz zwei. Auf welchem Platz bist du jetzt?',['Eins','Zwei','Drei','Auf Bewährung'],1,'Platz eins fährt immer noch vor dir. Sogar mit einem Vorsprung an Selbstvertrauen.'],
@@ -59,8 +59,8 @@ function pick(classics, estimates, solo, previous=[]){
  const avoid=previous instanceof Set?previous:verlauf.avoidSet(previous);
  const [a,b,c,d]=take(classics,4,avoid), [e,f]=take(estimates,2,avoid);
  const [w,x]=take(weird,2,avoid);
- const [vote]=take(crowd,1,avoid);
- return [a,e,w,b,solo?x:vote,f,c,{...d,finale:true}].map((q,i)=>({...q,showBeat:i===0?opener[randomInt(opener.length)]:q.finale?'Finale! Für die richtige Antwort gibt es doppelte Punkte.':q.type==='crowd'?'Nicht schlau sein. An die anderen denken: Was wählen die wohl?':q.type==='weird'?'Achtung, Denkfalle. Ein bisschen Misstrauen ist jetzt gesund.':q.type==='estimate'?'Eine gute Schätzung klingt selbstbewusst. Eine schlechte meistens auch.':'',voice:randomInt(3)}));
+ const [vote]=take(crowd,1,avoid), [fib]=take(bluff.bank,1,avoid);
+ return ereignisse.assign([a,e,w,b,solo?x:vote,solo?f:fib,c,{...d,finale:true}]).map((q,i)=>({...q,showBeat:i===0?opener[randomInt(opener.length)]:q.event?ereignisse.events[q.event].icon+' '+ereignisse.events[q.event].title+'! '+ereignisse.events[q.event].text:q.finale?'Finale! Für die richtige Antwort gibt es doppelte Punkte.':q.type==='bluff'?'Bluff-Runde! Erfinde eine Antwort, auf die die anderen reinfallen.':q.type==='crowd'?'Nicht schlau sein. An die anderen denken: Was wählen die wohl?':q.type==='weird'?'Achtung, Denkfalle. Ein bisschen Misstrauen ist jetzt gesund.':q.type==='estimate'?'Eine gute Schätzung klingt selbstbewusst. Eine schlechte meistens auch.':'',voice:randomInt(3)}));
 }
 function commentary(q,answers,counts,leaders){
  if(q.type==='crowd')return !answers.length?'Ein klares Votum für Enthaltung.':leaders.length>1?'Unentschieden! Alle meistgewählten Antworten zählen.':'Die Runde hat entschieden. Ob die Menschheit bereit dafür ist, klären wir später.';

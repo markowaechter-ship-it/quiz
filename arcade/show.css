@@ -195,3 +195,36 @@ body.has-react-bar main{padding-bottom:5rem}
 .award-text small{opacity:.8}
 @keyframes award-in{from{opacity:0;transform:translateY(12px) scale(.85)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.awards li{animation:none}}
+
+/* ---------- Wake-up screen (server was asleep) ---------- */
+.wake-screen{position:fixed;inset:0;z-index:200;display:grid;place-content:center;justify-items:center;gap:1rem;padding:2rem;text-align:center;background:rgba(20,12,40,.97);color:#fff}
+.wake-screen h1{margin:0;font-size:clamp(1.2rem,4vw,2rem);color:#ffd447}
+.wake-screen p{margin:0;max-width:32ch;opacity:.85}
+.wake-screen .sprite-strip{width:min(320px,80vw)}
+.wake-dots{display:flex;gap:.5rem}
+.wake-dots span{width:.8rem;height:.8rem;background:#ffd447;animation:wake-dot 1s infinite steps(2)}
+.wake-dots span:nth-child(2){animation-delay:.33s}.wake-dots span:nth-child(3){animation-delay:.66s}
+@keyframes wake-dot{50%{opacity:.2}}
+.wake-screen.awake h1{color:#5dff9a}
+@media (prefers-reduced-motion:reduce){.wake-dots span{animation:none}}
+
+/* ---------- Bluff round ---------- */
+.bluff-form input{text-transform:none}
+.bluff-reveal{margin:1rem 0;text-align:left}
+.bluff-reveal h3{margin:0 0 .5rem;color:#ffd447}
+.bluff-reveal ul{list-style:none;margin:0;padding:0;display:grid;gap:.45rem}
+.bluff-reveal li{display:grid;gap:.2rem;padding:.55rem .75rem;border-left:4px solid #ff5fa2;background:rgba(255,95,162,.08);border-radius:6px}
+.bluff-reveal q{font-weight:700;quotes:"«" "»"}
+.bluff-reveal em{color:#5dff9a;font-style:normal;font-weight:700}
+
+/* ---------- Random events ---------- */
+.event-banner{margin:.25rem 0 .6rem;padding:.5rem .8rem;border:2px dashed #ffd447;border-radius:10px;background:rgba(255,212,71,.1);text-align:center;animation:event-pop .6s cubic-bezier(.2,1.6,.4,1) both}
+.event-banner b{color:#ffd447}
+.event-doppelt{border-color:#5dff9a;background:rgba(93,255,154,.08)}.event-doppelt b{color:#5dff9a}
+@keyframes event-pop{from{transform:scale(.6) rotate(-3deg);opacity:0}to{transform:none;opacity:1}}
+h2.question.flip{transform:rotate(180deg);transition:transform .6s}
+.grid.answers.fog .choice span{animation:fog-clear 7s linear var(--fog-delay,0s) both}
+@keyframes fog-clear{from{filter:blur(9px)}to{filter:blur(0)}}
+.who{display:inline-grid;line-height:1.15}
+.nick{font-size:.72em;color:#ffd447;opacity:.9;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.event-banner{animation:none}h2.question.flip{transition:none}}

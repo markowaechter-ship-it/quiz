@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),{spawn}=require('node:child_process');
 const port=18789, game=spawn(process.execPath,[__dirname+'/server.js'],{
- env:{...process.env,PORT:String(port),PUBLIC_ORIGIN:'',HOST_PASSWORD:''},
+ env:{...process.env,PORT:String(port),SPIELSTAND:'aus',PUBLIC_ORIGIN:'',HOST_PASSWORD:''},
  stdio:['ignore','pipe','inherit'],
 });
 const ready=new Promise((resolve,reject)=>{game.stdout.once('data',resolve);game.once('exit',c=>reject(Error('Server exited '+c)))});
@@ -29,6 +29,28 @@ async function play(){
   const s=await control(h,'next');
   const q=s.question;
   types.push(q.type);first.add(q.text);
+  if(q.type==='bluff'){
+   // Real bluff: A and B invent the same fake (merged), C accidentally writes the truth.
+   const {truth}=require('./bluff-testhilfe'), real=truth(q.text);
+   assert.equal(q.stage,'write');assert.equal(q.options,undefined);assert.equal(q.answer,undefined);
+   const start=await answer(a,s,7).catch(e=>e);assert.match(String(start.message||''),/erfundene Antwort/);
+   await answer(a,s,'Ein Gerät gegen  kalte Socken');await answer(b,s,'ein gerät gegen kalte socken!');
+   const vote=await answer(c,s,real);
+   assert.equal(vote.question.stage,'vote');assert.equal(vote.phase,'question');assert.equal(vote.question.options.length,2);
+   const truthAt=vote.question.options.indexOf(real), fakeAt=1-truthAt;
+   assert.equal((await state(a)).question.own,fakeAt);assert.equal((await state(c)).question.own,undefined);
+   await answer(a,vote,fakeAt).catch(e=>assert.match(e.message,/eigenen Bluff/));
+   const before=Object.fromEntries((await state(guest)).participants.map(x=>[x.name,x.score]));
+   await answer(a,vote,truthAt);await answer(b,vote,truthAt);const done=await answer(c,vote,fakeAt);
+   assert.equal(done.phase,'result');
+   const gain=Object.fromEntries(done.participants.map(x=>[x.name,x.score-before[x.name]]));
+   assert.deepEqual(gain,{A:150,B:150,C:0});
+   assert.equal(done.question.correct,truthAt);assert.deepEqual(done.question.honest,['C']);
+   assert.deepEqual(done.question.bluffs[0].authors,['A','B']);assert.deepEqual(done.question.bluffs[0].fooled,['C']);
+   assert.match(done.question.comment,/Wahrheit/);
+   scoreBefore=done.participants.reduce((t,p)=>t+p.score,0);
+   continue;
+  }
   assert.equal(q.correct,undefined);
   assert.equal(q.value,undefined);
   assert.equal(q.comment,undefined);
@@ -51,7 +73,7 @@ async function play(){
   }
   scoreBefore=r.participants.reduce((t,p)=>t+p.score,0);
  }
- assert.deepEqual(types,['classic','estimate','weird','classic','crowd','estimate','classic','classic']);
+ assert.deepEqual(types,['classic','estimate','weird','classic','crowd','bluff','classic','classic']);
  let end=await control(h,'next');
  for(let k=0;end.phase==='question';k++){
   assert.equal(end.question.mode,'Stechen');assert.ok(k<3);
@@ -67,6 +89,7 @@ async function play(){
  assert.equal((await state(a)).banana.used,false);
  for(let i=0;i<8;i++){
   const s=await control(h,'next');assert(!first.has(s.question.text));
+  if(s.question.type==='bluff'){await require('./bluff-testhilfe').playBluff(api,[a,b,c],s);continue;}
   for(const p of [a,b,c])await answer(p,s,i===4?0:1);
   const r=await revealWithRetry(h,[a,b,c],Array(3).fill(i===4?0:1));if(i===4)assert.deepEqual(r.question.winners,[0]);
  }

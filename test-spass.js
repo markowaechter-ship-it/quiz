@@ -57,7 +57,7 @@ r.reactions[0].at-=60000;assert.equal(spass.reactions(r).length,1);
 
 // End to end through the server: reactions travel, awards arrive at the end.
 const {spawn}=require('node:child_process');
-const port=18795, game=spawn(process.execPath,[__dirname+'/server.js'],{env:{...process.env,PORT:String(port),PUBLIC_ORIGIN:'',HOST_PASSWORD:''},stdio:['ignore','pipe','inherit']});
+const port=18795, game=spawn(process.execPath,[__dirname+'/server.js'],{env:{...process.env,PORT:String(port),SPIELSTAND:'aus',PUBLIC_ORIGIN:'',HOST_PASSWORD:''},stdio:['ignore','pipe','inherit']});
 const ready=new Promise((resolve,reject)=>{game.stdout.once('data',resolve);game.once('exit',c=>reject(Error('Server exited '+c)))});
 const avatar=require('./avatars').catalog[0].id;
 async function api(path,data,status=200){
@@ -81,6 +81,7 @@ async function api(path,data,status=200){
   const value=(k,q)=>q.type==='estimate'||q.tiebreak?[10,20,99999][k]:k===2?0:1;
   for(let round=0;round<8;round++){
    if(round>0)s=await api('control',{...host,action:'next'});
+   if(s.question.type==='bluff'){await require('./bluff-testhilfe').playBluff(api,p,s);continue;}
    for(const [k,pl] of p.entries())await ans(pl,s,value(k,s.question));
    let r=await api('control',{...host,action:'reveal'});
    if(r.retry?.active)for(const [k,pl] of p.entries())r=await ans(pl,r,(value(k,r.question)+1)%4);

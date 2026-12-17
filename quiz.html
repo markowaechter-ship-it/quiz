@@ -17,6 +17,10 @@ body[data-view="controller"] header,body[data-view="controller"] main{width:min(
 <link rel="stylesheet" href="/arcade/theme.css">
 <link rel="stylesheet" href="/arcade/show.css">
 <link rel="icon" type="image/png" href="/arcade/coin.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/arcade/icon-192.png">
+<meta name="theme-color" content="#1a0e34">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 /* Übersichtlichere Ansicht: kompakte Leiter, ruhigere Hinweise */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -199,12 +203,15 @@ function start(r,c,k=''){
  history.replaceState(null,'','/?'+new URLSearchParams({[r==='player'?'join':r]:c}));
  app.innerHTML='<h2>Verbinde mit dem Quiz …</h2>';refresh();
 }
-function scores(players){return players.length?'<ol class="score">'+players.map((x,i)=>'<li data-rank-name="'+esc(x.name)+'"><span class="with-avatar">'+(i===0&&x.score>0?'<span class="crown" title="Führung">👑</span>':'')+avatarImg(x.avatar)+(!i||x.score!==players[i-1].score?(i+1):'·')+'. '+esc(x.name)+'</span><strong>'+x.score+' P</strong></li>').join('')+'</ol>':'<p>Noch keine Teilnehmenden.</p>'}
+function scores(players){return players.length?'<ol class="score">'+players.map((x,i)=>'<li data-rank-name="'+esc(x.name)+'"><span class="with-avatar">'+(i===0&&x.score>0?'<span class="crown" title="Führung">👑</span>':'')+avatarImg(x.avatar)+(!i||x.score!==players[i-1].score?(i+1):'·')+'. <span class="who">'+esc(x.name)+(x.nick?'<small class="nick">«'+esc(x.nick)+'»</small>':'')+'</span></span><strong>'+x.score+' P</strong></li>').join('')+'</ol>':'<p>Noch keine Teilnehmenden.</p>'}
 const fmt=new Intl.NumberFormat('de-CH',{maximumFractionDigits:3});
 const arcadeImg=(icon,cls='')=>'<img class="'+cls+'" src="/arcade/'+icon+'.png" alt="" aria-hidden="true">';
 function awardShow(list){
  if(!Array.isArray(list)||!list.length)return '';
  return '<section class="awards" aria-label="Pixels Awards"><h2>🏆 Pixels Awards</h2><ol>'+list.map((a,i)=>'<li style="--i:'+i+'"><span class="award-icon" aria-hidden="true">'+esc(a.icon)+'</span><span class="award-text"><b>'+esc(a.title)+'</b><span class="with-avatar">'+avatarImg(a.avatar)+esc(a.name)+'</span><small>'+esc(a.detail)+'</small></span></li>').join('')+'</ol></section>';
+}
+function bluffReveal(q){
+ return '<section class="bluff-reveal" aria-label="Wer hat was erfunden"><h3>🃏 Die Bluffs</h3><ul>'+q.bluffs.map(b=>'<li><q>'+esc(b.text)+'</q><span>von <b>'+esc(b.authors.join(' & '))+'</b>'+(b.fooled.length?' · reingefallen: '+esc(b.fooled.join(', '))+' <em>+'+50*b.fooled.length+'</em>':' · niemand reingefallen')+'</span></li>').join('')+'</ul>'+(q.honest?.length?'<p>Aus Versehen die Wahrheit geschrieben: '+esc(q.honest.join(', '))+'</p>':'')+'</section>';
 }
 function podium(players){
  const medals=['gold','silver','bronze'];
@@ -218,7 +225,7 @@ function setViewMode(m){storage('device','setItem',viewKey,m==='remote'?'remote'
 const hostFace='<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="7" y="0" width="2" height="2" fill="#ffdc76"/><rect x="2" y="2" width="12" height="11" fill="#50e7ff"/><rect x="3" y="3" width="10" height="9" fill="#241b3e"/><rect x="5" y="5" width="2" height="2" fill="#7dff9b"/><rect x="9" y="5" width="2" height="2" fill="#7dff9b"/><rect class="mouth" x="6" y="9" width="4" height="1" fill="#ff58bc"/><rect x="0" y="6" width="2" height="4" fill="#a98bff"/><rect x="14" y="6" width="2" height="4" fill="#a98bff"/><rect x="4" y="13" width="8" height="2" fill="#a98bff"/></svg>';
 function pixelHost(text,mood='talking'){return text?'<div class="pixel-host '+mood+'">'+hostFace+'<p class="bubble"><b>PIXEL</b> '+esc(text)+'</p></div>':'';}
 const shapes=['▲','●','■','◆'];
-const modeIntro={'Klassiker':['🧠','','brain'],'Schätzduell':['📏','Wer am nächsten liegt, gewinnt.','ruler'],'Denkfalle':['🪤','Vorsicht: Die naheliegende Antwort ist oft falsch.','trap'],'Was tippt die Runde?':['👥','Tippe, was die meisten tippen.','crowd'],'Doppelt-Finale':['🔥','','fire'],'Solo-Leiter':['🪜','Falsch heisst: Lauf vorbei. Stufe 3 und 5 sind sicher.','ladder'],'Stechen':['⚔️','Wer am nächsten liegt, gewinnt.','duel']};
+const modeIntro={'Klassiker':['🧠','','brain'],'Schätzduell':['📏','Wer am nächsten liegt, gewinnt.','ruler'],'Denkfalle':['🪤','Vorsicht: Die naheliegende Antwort ist oft falsch.','trap'],'Was tippt die Runde?':['👥','Tippe, was die meisten tippen.','crowd'],'Doppelt-Finale':['🔥','','fire'],'Solo-Leiter':['🪜','Falsch heisst: Lauf vorbei. Stufe 3 und 5 sind sicher.','ladder'],'Stechen':['⚔️','Wer am nächsten liegt, gewinnt.','duel'],'Bluff':['🃏','Erfinde eine Antwort. Punkte für jeden, der reinfällt.','qmarch']};
 const tieAhead=s=>!s.solo&&!s.ladder&&s.participants.length>1&&s.participants[0].score===s.participants[1].score;
 let lastIntro='',lastEnd='',lastTick=0;
 function showIntro(s){
@@ -440,7 +447,7 @@ function resultBadge(s,player){
 function isReading(s){return Date.now()+s.offset<s.startsAt}
 function draw(s,before){
  const reading=isReading(s),settling=s.phase==='result'&&s.question?.type==='estimate'&&Date.now()+s.offset<s.revealedAt+1350;
- const signature=JSON.stringify([s.phase,s.i,s.participants,s.answered,s.selected,s.me,s.controls,s.pairing,reading,settling,s.banana,s.pact,s.game,s.keller,s.mitlaeufer,s.retry,s.ladder]);if(signature===drawKey)return;const draft=$('typed')?.elements.answer?.value, bananaDraft=$('banana-target')?.value,pactDraft=$('pact-target')?.value, previous=drawKey?JSON.parse(drawKey):[], focus=document.activeElement?.id, qrOpen=$('lobby-qr')?.open, activePanel=['score-panel','banana-panel','pact-panel'].find(id=>$(id)?.open);drawKey=signature;
+ const signature=JSON.stringify([s.question?.stage,s.question?.event?.id==='wirbel'&&s.phase==='question'?Math.floor((Date.now()+s.offset-s.startsAt)/3000):0,s.phase,s.i,s.participants,s.answered,s.selected,s.me,s.controls,s.pairing,reading,settling,s.banana,s.pact,s.game,s.keller,s.mitlaeufer,s.retry,s.ladder]);if(signature===drawKey)return;const draft=$('typed')?.elements.answer?.value, bananaDraft=$('banana-target')?.value,pactDraft=$('pact-target')?.value, previous=drawKey?JSON.parse(drawKey):[], focus=document.activeElement?.id, qrOpen=$('lobby-qr')?.open, activePanel=['score-panel','banana-panel','pact-panel'].find(id=>$(id)?.open);drawKey=signature;
  const host=role==='host', screen=role==='screen'||(host&&s.controllerOnly), player=role==='player'||(host&&s.solo&&!s.controllerOnly), controls=s.controllerOnly?s.controls:host, timed=s.phase==='question';
  skin(player?'controller':'screen',s.phase);
  const remote=player&&!s.solo&&viewMode()==='remote', modeButton=$('viewmode');
@@ -489,7 +496,8 @@ function draw(s,before){
   const q=s.question, closed=s.phase==='result';
   const mine=player?s.participants.find(x=>x.name===s.me):null;
   view='<div class="round-meta"><span>'+(q.tiebreak?'⚔️ '+esc(q.tiebreak.players.join(' vs ')):'Frage '+(s.i+1)+' von '+s.total)+'</span><b>'+esc(q.mode)+'</b>'+(mine?'<span class="with-avatar me-avatar'+(closed&&!settling&&s.selected!==undefined?(revealPersonal(s)?' mood-good':' mood-bad'):'')+'">'+avatarImg(mine.avatar)+'<span id="live-points">'+fmt.format(mine.score)+' Punkte</span></span>':'')+'</div><div class="round-content">'+ladderStage(s);
-  if(!remote)view+='<h2 class="question">'+esc(q.text)+'</h2>';
+  if(q.event&&!closed)view+='<p class="event-banner event-'+q.event.id+'" role="status"><span aria-hidden="true">'+q.event.icon+'</span> <b>'+esc(q.event.title)+'!</b>'+(q.cue?'':' '+esc(q.event.text))+'</p>';
+  if(!remote)view+='<h2 class="question'+(q.event?.id==='kopfstand'&&!closed?' flip':'')+'">'+esc(q.text)+'</h2>';
   if(s.retry?.active)view+='<p class="trio-notice retry-callout" role="status"><strong>Zweite Chance!</strong> 5 Sek. · +50 Punkte</p>';
   if(!closed&&q.cue&&(!player||q.type==='crowd'))view+=pixelHost(q.cue);
   const locked=!player||closed||reading||s.selected!==undefined;
@@ -497,7 +505,11 @@ function draw(s,before){
    ? '<p class="readnote" role="status">'+(remote?'👀 Schau auf den Bildschirm':'Lies die Frage …')+'</p>'
    : '<div class="clockline">'+arcadeImg('watch','watch')+'<strong id="timer" role="timer" aria-label="Verbleibende Antwortzeit"></strong><div class="track" id="clockbar" aria-hidden="true"><span id="clockfill"></span></div><canvas class="fuse" data-scene="fuse" aria-hidden="true"></canvas></div>';
   else if(!settling)view+=resultBadge(s,player);
-  if(q.type==='estimate'){
+  if(q.type==='bluff'&&q.stage==='write'){
+    if(player&&!locked)view+='<form id="typed" class="bluff-form"><label>Erfinde eine Antwort, die echt klingt<input id="bluff-answer" name="answer" type="text" maxlength="60" autocomplete="off" required></label><button>Bluff abgeben</button></form>';
+    else if(player&&typeof s.selected==='string')view+='<p class="readnote" role="status">🃏 Dein Bluff: «'+esc(s.selected)+'». Warte auf die anderen …</p>';
+    else if(!player&&!reading)view+='<p class="readnote" role="status">🃏 Alle erfinden gerade eine falsche Antwort auf dem Handy …</p>';
+  }else if(q.type==='estimate'){
     if(closed){
      if(settling)view+='<p class="readnote" role="status">Die Tipps sind drin. Auflösung gleich …</p>';
     }
@@ -505,16 +517,20 @@ function draw(s,before){
     else if(player&&!locked)view+='<form id="typed"><label>Deine Schätzung ('+esc(q.unit)+')<input id="estimate-answer" name="answer" type="number" step="any" inputmode="decimal" required></label><button>Antwort abgeben</button></form>';
     else if(!player&&!closed&&!reading)view+='<p>Schätzung auf dem Handy eingeben.</p>';
   }else{
-    const entries=q.options.map((text,id)=>({text,id,truth:q.type==='crowd'?q.winners?.includes(id):q.correct===id,votes:q.counts?.[id]}));
+    if(q.type==='bluff'&&!closed&&player)view+='<p class="readnote" role="status">🃏 Welche Antwort ist echt?</p>';
+    const entries=q.options.map((text,id)=>({text,id,own:q.own===id,truth:q.type==='crowd'?q.winners?.includes(id):q.correct===id,votes:q.counts?.[id]}));
     if(remote&&!closed){
-     view+='<div class="pad-grid">'+entries.map((opt,i)=>{const used=s.retry?.active&&s.retry.previous===opt.id;return '<button class="pad opt-'+i+(s.selected===opt.id?' picked':'')+(used?' retry-used':'')+'" id="a'+opt.id+'"'+(locked||used?' disabled':'')+' aria-label="'+String.fromCharCode(65+i)+': '+esc(opt.text)+'">'+String.fromCharCode(65+i)+'<span class="shape" aria-hidden="true">'+shapes[i%4]+'</span></button>';}).join('')+'</div>';
+     view+='<div class="pad-grid">'+entries.map((opt,i)=>{const used=s.retry?.active&&s.retry.previous===opt.id;return '<button class="pad opt-'+(i%4)+(s.selected===opt.id?' picked':'')+(used?' retry-used':'')+'" id="a'+opt.id+'"'+(locked||used?' disabled':'')+' aria-label="'+String.fromCharCode(65+i)+': '+esc(opt.text)+'">'+String.fromCharCode(65+i)+'<span class="shape" aria-hidden="true">'+shapes[i%4]+'</span></button>';}).join('')+'</div>';
     }else if(!remote){
     let wrong=0;
-    view+='<div class="grid answers '+(player?'player':'')+'">';
+    const since=(Date.now()+s.offset-s.startsAt)/1000, ev=!closed&&!reading?q.event?.id:'', step=Math.max(0,Math.floor(since/3));
+    view+='<div class="grid answers '+(player?'player':'')+(ev==='nebel'?' fog':'')+'"'+(ev==='nebel'?' style="--fog-delay:-'+Math.max(0,since).toFixed(2)+'s"':'')+'>';
     entries.forEach((opt,i)=>{const inert=locked||opt.own, cl='choice opt-'+(i%4)+(inert?' static':'')+(closed&&opt.truth?' good':'')+(s.selected===opt.id?' picked'+(closed&&!opt.truth?' wrong-pick':''):'');
-      view+='<button class="'+cl+(s.retry?.active&&s.retry.previous===opt.id?' retry-used':'')+'"'+(closed&&!opt.truth?' style="--k:'+(wrong++)+'"':'')+' id="a'+opt.id+'"'+(inert||s.retry?.active&&s.retry.previous===opt.id?' disabled':'')+'><strong>'+String.fromCharCode(65+i)+'</strong><span>'+esc(opt.text)+'</span>'+(s.retry?.active&&s.retry.previous===opt.id?'<small class="answer-badge">Erster Tipp</small>':'')+(closed?'<small class="answer-badge">'+(opt.truth?(q.type==='crowd'?'✓ Mehrheit':'✓ Richtig'):(s.selected===opt.id?'✕ Dein Tipp':opt.votes?opt.votes+'×':''))+'</small>':'')+'</button>';});
+      const spin=ev==='wirbel'?' style="order:'+(((i+step)*3)%entries.length)+'"':'';
+      view+='<button'+spin+' class="'+cl+(s.retry?.active&&s.retry.previous===opt.id?' retry-used':'')+'"'+(closed&&!opt.truth?' style="--k:'+(wrong++)+'"':'')+' id="a'+opt.id+'"'+(inert||s.retry?.active&&s.retry.previous===opt.id?' disabled':'')+'><strong>'+String.fromCharCode(65+i)+'</strong><span>'+esc(opt.text)+'</span>'+(opt.own&&!closed?'<small class="answer-badge">🃏 Dein Bluff</small>':'')+(s.retry?.active&&s.retry.previous===opt.id?'<small class="answer-badge">Erster Tipp</small>':'')+(closed?'<small class="answer-badge">'+(opt.truth?(q.type==='crowd'?'✓ Mehrheit':'✓ Richtig'):(s.selected===opt.id?'✕ Dein Tipp':opt.votes?opt.votes+'×':''))+'</small>':'')+'</button>';});
     view+='</div>';
     }
+    if(closed&&!settling&&q.bluffs?.length)view+=bluffReveal(q);
   }
   if(!closed&&player)view+='<p class="status-line" role="status">'+(s.selected!==undefined?'✓ Gespeichert':'')+(s.solo?'':(s.selected!==undefined?' · ':'')+s.answered+'/'+(s.question?.tiebreak?.players.length||s.participants.length)+' haben geantwortet')+'</p>';
 
@@ -574,9 +590,9 @@ function draw(s,before){
    bananaForm.onsubmit=e=>{e.preventDefault();act('banana',{target:bananaTarget.value,round:s.banana.round});};
   }
   for(let i=0;i<12;i++)wire('a'+i,()=>{window.PixelShow?.vibrate(18);window.PixelAudio?.sfx?.('lock');act('answer',{answer:i,i:s.i,phase:s.phase,retry:!!s.retry?.active,game:s.game});});
-  if($('typed'))$('typed').onsubmit=e=>{e.preventDefault();const v=new FormData(e.target).get('answer');act('answer',{answer:Number(v),i:s.i,phase:s.phase,retry:!!s.retry?.active,game:s.game})};
+  if($('typed'))$('typed').onsubmit=e=>{e.preventDefault();const v=new FormData(e.target).get('answer');act('answer',{answer:s.question?.type==='bluff'?String(v):Number(v),i:s.i,phase:s.phase,retry:!!s.retry?.active,game:s.game})};
  }
- if(sameRound&&focus&&['banana-target','pact-target','estimate-answer','next','reveal'].includes(focus))$(focus)?.focus?.({preventScroll:true});
+ if(sameRound&&focus&&['banana-target','pact-target','estimate-answer','bluff-answer','next','reveal'].includes(focus))$(focus)?.focus?.({preventScroll:true});
 }
 function tick(){
  soundtrack();
@@ -627,8 +643,30 @@ function updateReactBar(s){
  const on=player&&!s.solo&&s.participants.length>1&&['question','result','end'].includes(s.phase);
  if(!reactBar)return;if(on)fillReactBar();reactBar.hidden=!on;document.body.classList.toggle('has-react-bar',on);
 }
+// Offline copy of the page (see offline.js) and the wake-up screen.
+if(typeof navigator==='object'&&navigator.serviceWorker&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+async function serverAwake(){
+ try{const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const r=await fetch('/healthz',{cache:'no-store',signal:c.signal});clearTimeout(t);return r.ok;}catch{return false;}
+}
+async function wakeServer(){
+ if(typeof fetch!=='function'||typeof document.createElement!=='function')return;
+ let overlay=null;
+ const slow=setTimeout(()=>{overlay=document.createElement('div');overlay.className='wake-screen';overlay.setAttribute('role','status');
+  overlay.innerHTML='<canvas class="sprite-strip" data-scene="clock" aria-hidden="true"></canvas><h1>Pixel wacht auf …</h1><p>Der Spielserver hat geschlafen. Das dauert beim ersten Aufruf bis zu einer Minute.</p><p class="wake-dots" aria-hidden="true"><span></span><span></span><span></span></p>';
+  document.body.append(overlay);window.PixelSprites?.hydrate?.(overlay);},1200);
+ const started=Date.now();
+ while(!(await serverAwake())){
+  if(Date.now()-started>120e3){clearTimeout(slow);overlay?.querySelector('p')?.replaceChildren('Der Server antwortet nicht. Lade die Seite später neu.');return;}
+  await new Promise(r=>setTimeout(r,1500));
+ }
+ clearTimeout(slow);
+ if(overlay){overlay.classList.add('awake');overlay.querySelector('h1').textContent='Wach! Los geht’s.';await new Promise(r=>setTimeout(r,700));overlay.remove();}
+}
+function boot(){
 if(params.has('screen'))start('screen',params.get('screen'));
 else if(params.has('host')&&sessionStorage.getItem('host'+params.get('host'))){const c=params.get('host');addresses=JSON.parse(sessionStorage.getItem('ad'+c)||'[]');start('host',c,sessionStorage.getItem('host'+c))}
 else if(params.has('join')){const c=params.get('join'), k=storage('tab','getItem','player'+c);if(k&&!leadKey)start('player',c,k);else join(c,leadKey)}
 else home();
+}
+if(typeof fetch==='function'&&typeof document.createElement==='function')wakeServer().then(boot);else boot();
 </script></html>

@@ -65,6 +65,18 @@ Der Testlink bleibt nur nutzbar, solange der Codespace und der Spielserver laufe
 
 npm test prüft unter anderem QR-Bild, Solo-Partie, zehn Teilnehmende, Controller-Rechte und Lesezeit.
 
+### Bluff, Zufallsereignisse und Spitznamen
+
+- **Bluff-Runde (Frage 6, nur mit mehreren Leuten):** Pixel fragt nach einem seltenen Begriff. Alle erfinden auf dem Handy eine Antwort, die echt klingt. Danach stehen alle Bluffs und die echte Antwort gemischt zur Wahl. Die echte Antwort finden gibt 100 Punkte, jede Person, die auf deinen Bluff reinfällt, 50. Wer aus Versehen die Wahrheit schreibt, bekommt dafür nichts. Auf den eigenen Bluff kann man nicht tippen.
+- **Zufallsereignisse:** Frage 4 hat immer ein Ereignis, Frage 7 manchmal: 🌪️ Wirbelsturm (die Antworten tauschen alle drei Sekunden die Plätze), 🌫️ Nebel (die Antworten werden erst langsam scharf), 🙃 Kopfstand (die Frage steht auf dem Kopf) oder 💸 Doppelt oder nichts (richtig 200 Punkte, falsch minus 50, keine zweite Chance).
+- **Spitznamen:** Ab Frage 3 gibt Pixel allen einen Spitznamen, der sich im Spiel ändert, etwa «Professor», «Blitz», «Pechvogel» oder «Herdentier». Er steht im Zwischenstand neben dem Namen.
+
+### Zuverlässigkeit
+
+- **Sofort da, auch wenn der Server schläft:** Der Browser behält eine Kopie der Seite. Schläft der Server (zum Beispiel im Gratis-Tarif von Render nach 15 Minuten), öffnet sich die Seite trotzdem sofort und Pixel zeigt «Pixel wacht auf …», bis der Server antwortet. Spieldaten werden nie zwischengespeichert.
+- **Als App installieren:** Im Browser «Zum Home-Bildschirm» oder «App installieren» wählen. Das Quiz startet dann ohne Browserleiste.
+- **Spielstand übersteht Neustarts:** Laufende Räume werden wenige Sekunden nach jeder Änderung in eine Datei geschrieben und nach einem Neustart wieder geladen. Ordner wählen mit `DATA_DIR` (Standard: temporärer Systemordner), abschalten mit `SPIELSTAND=aus`. Achtung: Im Gratis-Tarif von Render wird die Festplatte bei jedem Deploy geleert. Dort hilft das nur mit einer bezahlten «Persistent Disk» (dann `DATA_DIR` auf deren Pfad setzen).
+
 ### Spass mit den Mitspielern
 
 - **Reaktionen:** Im Mehrspieler-Spiel hat jedes Handy unten eine Leiste mit Tomate, Konfetti, Schock, Häufchen und Herz. Was du tippst, fliegt mit deinem Namen über alle Bildschirme. Die Tomate klatscht auf den Schirm. Pro Person geht eine Reaktion etwa jede Sekunde.

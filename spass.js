@@ -134,4 +134,20 @@ function reactions(r){
  return r.reactions.filter(x=>now-x.at<KEEP).map(({id,kind,name})=>({id,kind,name}));
 }
 
-module.exports={recordAnswer,afterClose,roast,awards,react,reactions,reset,kinds};
+// Pixel's nickname for a player, from round 3 on. Changes with the game.
+function nickname(r,id){
+ if(!active(r)||r.i<2||!r.stats?.has(id))return undefined;
+ const st=r.stats.get(id);
+ if(st.rightStreak>=3)return 'Professor';
+ if(st.wrongStreak>=3)return 'Pechvogel';
+ if(st.bananas>=1&&st.wrongStreak>=1)return 'Bananenopfer';
+ if(st.fastest!==null&&st.fastest<1500)return 'Blitz';
+ if(st.lone>=2)return 'Einzelgänger';
+ if(st.herd>=3)return 'Herdentier';
+ if(st.answered>=2&&st.time/st.answered>12000)return 'Schnecke';
+ if(st.bestGap!==null&&st.bestGap<=.05)return 'Messgerät';
+ if(st.correct===0&&st.answered>=2)return 'Optimist';
+ return undefined;
+}
+
+module.exports={nickname,recordAnswer,afterClose,roast,awards,react,reactions,reset,kinds};

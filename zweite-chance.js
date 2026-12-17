@@ -7,7 +7,7 @@ const current=r=>r.retry?.round===r.i?r.retry:undefined;
 function maybeStart(r,now=Date.now()){
  if(!r.show||r.phase!=='question'||current(r)||!r.answers.size)return false;
  const q=r.questions[r.i],type=q?.type||'classic';
- if(!q||q.finale||(type!=='classic'&&type!=='weird')||!Number.isInteger(q.correct))return false;
+ if(!q||q.finale||q.event==='doppelt'||(type!=='classic'&&type!=='weird')||!Number.isInteger(q.correct))return false;
  for(const option of r.answers.values())if(option===q.correct)return false;
  r.retry={initial:r.answers,round:r.i};
  r.answers=new Map();

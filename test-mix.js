@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),{spawn}=require('node:child_process');
-const port=18788,child=spawn(process.execPath,[__dirname+'/server.js'],{env:{...process.env,PORT:String(port),PUBLIC_ORIGIN:'',HOST_PASSWORD:''},stdio:['ignore','pipe','inherit']});
+const port=18788,child=spawn(process.execPath,[__dirname+'/server.js'],{env:{...process.env,PORT:String(port),SPIELSTAND:'aus',PUBLIC_ORIGIN:'',HOST_PASSWORD:''},stdio:['ignore','pipe','inherit']});
 const ready=new Promise((resolve,reject)=>{child.stdout.once('data',resolve);child.once('exit',c=>reject(Error('Server exited '+c)))});
 async function api(path,data,status=200){const r=await fetch('http://127.0.0.1:'+port+'/api/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(path==='join'||path==='create'&&data.remote?{avatar:require('./avatars').catalog[0].id,...data}:data)});const j=await r.json();assert.equal(r.status,status,JSON.stringify(j));return j}
 const next=h=>api('control',{...h,action:'next'}), reveal=h=>api('control',{...h,action:'reveal'});

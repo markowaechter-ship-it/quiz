@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'), {spawn}=require('node:child_process');
 const port=18787, origin='http://127.0.0.1:'+port;
 const password='Test-sehr-lang-123';
-const child=spawn(process.execPath,[__dirname+'/server.js'],{env:{...process.env,PORT:String(port),PUBLIC_ORIGIN:'https://quiz.example.com',HOST_PASSWORD:password},stdio:['ignore','pipe','inherit']});
+const child=spawn(process.execPath,[__dirname+'/server.js'],{env:{...process.env,PORT:String(port),SPIELSTAND:'aus',PUBLIC_ORIGIN:'https://quiz.example.com',HOST_PASSWORD:password},stdio:['ignore','pipe','inherit']});
 const ready=new Promise((resolve,reject)=>{child.stdout.once('data',resolve);child.once('exit',c=>reject(new Error('Server beendet: '+c)))});
 async function api(route,data,status=200){
  const r=await fetch(origin+'/api/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(route==='join'||route==='create'&&data.remote?{avatar:require('./avatars').catalog[0].id,...data}:data)});

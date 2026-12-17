@@ -6,7 +6,7 @@ const script=`
  ladder.pick=(pool,previous)=>real(pool,previous).map(q=>({...q,correct:0}));
  require('./server');
 `;
-const child=spawn(process.execPath,['-e',script],{cwd:__dirname,env:{...process.env,PORT:String(port),PUBLIC_ORIGIN:'',HOST_PASSWORD:''},stdio:['ignore','pipe','inherit']});
+const child=spawn(process.execPath,['-e',script],{cwd:__dirname,env:{...process.env,PORT:String(port),SPIELSTAND:'aus',PUBLIC_ORIGIN:'',HOST_PASSWORD:''},stdio:['ignore','pipe','inherit']});
 const ready=new Promise((yes,no)=>{child.stdout.once('data',yes);child.once('exit',c=>no(Error('Server exited '+c)));});
 async function api(path,b,status=200){
  const r=await fetch('http://127.0.0.1:'+port+'/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});

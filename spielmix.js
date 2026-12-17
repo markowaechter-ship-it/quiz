@@ -1,9 +1,9 @@
 'use strict';
 const {randomInt}=require('node:crypto');
-const verlauf=require('./verlauf'),show=require('./gameshow'),pact=require('./pakt'),retry=require('./zweite-chance'),ladder=require('./ladder'),stechen=require('./stechen'),spass=require('./spass');
+const verlauf=require('./verlauf'),show=require('./gameshow'),pact=require('./pakt'),retry=require('./zweite-chance'),ladder=require('./ladder'),stechen=require('./stechen'),spass=require('./spass'),bluff=require('./bluff'),ereignisse=require('./ereignisse');
 // Estimate questions: shared bank (also used for the tiebreak).
 const rounds=require('./schaetzfragen.json');
-const modes={classic:'Klassiker',estimate:'Schätzduell',weird:'Denkfalle',crowd:'Was tippt die Runde?'};
+const modes={classic:'Klassiker',estimate:'Schätzduell',weird:'Denkfalle',crowd:'Was tippt die Runde?',bluff:'Bluff'};
 function pick(demo,avoid=new Set()){
  const classics=verlauf.take(demo,4,avoid), estimates=verlauf.take(rounds,4,avoid);
  return estimates.flatMap((round,i)=>[classics[i],round]);
@@ -45,8 +45,14 @@ function close(r){
  r.phase='result';r.revealedAt=Date.now();
  if(r.ladder){ladder.close(r,q);return;}
  if(q.tiebreak){stechen.close(r,q);return;}
+ if(bluff.isBluff(q)){
+  bluff.close(r,q,add);
+  const shown={...q,options:r.bluff.options,correct:r.bluff.correct};
+  pact.score(r,shown,r.answers);spass.afterClose(r,shown,r.answers);return;
+ }
  for(const [id,answer] of r.answers){
   if(type==='estimate')add(id,Math.max(0,100-Math.round(100*Math.abs(answer-q.value)/Math.max(1,Math.abs(q.value)))));
+  else if(q.event==='doppelt'&&!r.retry){const pl=r.players.get(id);if(answer===q.correct)add(id,200);else if(pl)pl.score=Math.max(0,pl.score-50);}
   else if(type==='crowd'?winners.includes(answer):answer===q.correct)add(id,retry.points(r)??(q.finale?200:100));
  }
  const initial=r.retry?.initial??r.answers;
@@ -62,13 +68,14 @@ function close(r){
 function question(r,p){
  const q=r.questions[r.i];if(!q||r.phase==='end')return null;
  const closed=r.phase==='result',type=q.type||'classic';
- const out={type,mode:r.ladder?'Solo-Leiter':q.tiebreak?'Stechen':q.finale?'Doppelt-Finale':modes[type],category:q.category,text:q.text,points:r.ladder?ladder.steps[r.i]:q.tiebreak?1:retry.points(r)??(q.finale?200:100)};
+ const out={type,mode:r.ladder?'Solo-Leiter':q.tiebreak?'Stechen':q.finale?'Doppelt-Finale':modes[type],category:q.category,text:q.text,points:r.ladder?ladder.steps[r.i]:q.tiebreak?1:retry.points(r)??(q.finale||q.event==='doppelt'?200:100),event:ereignisse.snapshot(q)};
  const answers=[...r.answers.values()];
  const counts=q.options?tally(q,answers):[], winners=type==='crowd'?leaders(counts):[];
  if(q.showBeat&&!r.retry){out.cue=q.showBeat;}
- if(closed&&r.show)out.comment=r.retry?(counts[q.correct]?'Die zweite Chance hat sich gelohnt.':'Zwei Versuche. Die Frage hat heute gewonnen.'):show.commentary(q,answers,counts,winners);
+ if(closed&&r.show&&!bluff.isBluff(q))out.comment=r.retry?(counts[q.correct]?'Die zweite Chance hat sich gelohnt.':'Zwei Versuche. Die Frage hat heute gewonnen.'):show.commentary(q,answers,counts,winners);
  if(closed&&!r.retry){const roast=spass.roast(r);if(roast)out.comment=roast;}
  if(q.tiebreak){out.tiebreak=stechen.snapshot(r,p);if(closed)out.comment=stechen.comment(r);}
+ if(bluff.isBluff(q)){Object.assign(out,bluff.snapshot(r,p,closed));if(closed)out.comment=bluff.comment(r)||out.comment;return out;}
  if(type==='estimate'){out.unit=q.unit;if(closed){out.value=q.value;out.guesses=[...r.answers.entries()].map(([id,value])=>({name:r.players.get(id).name,value,gap:Math.abs(value-q.value)})).sort((a,b)=>a.gap-b.gap);}}
  else{out.options=q.options;if(closed){out.correct=q.correct;out.counts=counts;if(type==='crowd')out.winners=winners;}}
  return out;
@@ -81,6 +88,7 @@ function submit(r,p,b,error){
  if(retry.isRepeat(r,p,n))error(409,'Wähle einen anderen Tipp für die zweite Chance.');
  if(!stechen.mayAnswer(r,p))error(409,'Beim Stechen spielen nur die Punktgleichen.');
  if(r.answers.has(p.id))error(409,'Deine Eingabe ist schon gespeichert.');
+ if(bluff.isBluff(q)){r.answers.set(p.id,bluff.stage(r)==='write'?bluff.submitWrite(r,p,n,error):bluff.submitVote(r,p,n,error));spass.recordAnswer(r,p);return;}
  if(q.type==='estimate'?typeof n!=='number'||!Number.isFinite(n)||Math.abs(n)>1e12:!Number.isInteger(n)||n<0||n>3)error(400,'Antwort ungültig.');
  r.answers.set(p.id,n);
  spass.recordAnswer(r,p);

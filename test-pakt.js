@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),{spawn}=require('node:child_process');
 const port=18791,child=spawn(process.execPath,[__dirname+'/server.js'],{
- env:{...process.env,PORT:String(port),PUBLIC_ORIGIN:'',HOST_PASSWORD:''},stdio:['ignore','pipe','inherit'],
+ env:{...process.env,PORT:String(port),SPIELSTAND:'aus',PUBLIC_ORIGIN:'',HOST_PASSWORD:''},stdio:['ignore','pipe','inherit'],
 });
 const ready=new Promise((yes,no)=>{child.stdout.once('data',yes);child.once('exit',c=>no(Error('Quizfunk exited '+c)))});
 async function api(path,p,status=200){
@@ -66,7 +66,8 @@ const values=s=>Object.fromEntries(s.participants.map(x=>[x.name,x.score]));
  const rem=await api('create',{mode:'show'}), x=await join(rem,'Quiz'), y=await join(rem,'Fun');
  await pact(x,'invite',0,'Fun');await pact(y,'accept',0);
  for(let i=0;i<8;i++){
-  await control(rem,'next');
+  const started=await control(rem,'next');
+  if(started.question.type==='bluff'){await require('./bluff-testhilfe').playBluff(api,[x,y],started);await control(rem,'reveal');continue;}
   await answer(x,i,0);await answer(y,i,0);const result=await control(rem,'reveal');
   if(result.retry?.active)for(const player of [x,y])await api('answer',{...player,i,answer:1,retry:true});
   if(i===0){const snap=await state(x);assert.deepEqual(snap.pact.targets,[]);await pact(y,'invite',1,'Quiz',409);}

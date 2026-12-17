@@ -1,6 +1,6 @@
 'use strict';
 const {randomInt}=require('node:crypto');
-const verlauf=require('./verlauf'),show=require('./gameshow'),pact=require('./pakt'),retry=require('./zweite-chance'),ladder=require('./ladder'),stechen=require('./stechen');
+const verlauf=require('./verlauf'),show=require('./gameshow'),pact=require('./pakt'),retry=require('./zweite-chance'),ladder=require('./ladder'),stechen=require('./stechen'),spass=require('./spass');
 // Estimate questions: shared bank (also used for the tiebreak).
 const rounds=require('./schaetzfragen.json');
 const modes={classic:'Klassiker',estimate:'Schätzduell',weird:'Denkfalle',crowd:'Was tippt die Runde?'};
@@ -57,6 +57,7 @@ function close(r){
   loser.score-=trap.loss;
  }
  pact.score(r,q,initial);
+ spass.afterClose(r,q,initial);
 }
 function question(r,p){
  const q=r.questions[r.i];if(!q||r.phase==='end')return null;
@@ -66,6 +67,7 @@ function question(r,p){
  const counts=q.options?tally(q,answers):[], winners=type==='crowd'?leaders(counts):[];
  if(q.showBeat&&!r.retry){out.cue=q.showBeat;}
  if(closed&&r.show)out.comment=r.retry?(counts[q.correct]?'Die zweite Chance hat sich gelohnt.':'Zwei Versuche. Die Frage hat heute gewonnen.'):show.commentary(q,answers,counts,winners);
+ if(closed&&!r.retry){const roast=spass.roast(r);if(roast)out.comment=roast;}
  if(q.tiebreak){out.tiebreak=stechen.snapshot(r,p);if(closed)out.comment=stechen.comment(r);}
  if(type==='estimate'){out.unit=q.unit;if(closed){out.value=q.value;out.guesses=[...r.answers.entries()].map(([id,value])=>({name:r.players.get(id).name,value,gap:Math.abs(value-q.value)})).sort((a,b)=>a.gap-b.gap);}}
  else{out.options=q.options;if(closed){out.correct=q.correct;out.counts=counts;if(type==='crowd')out.winners=winners;}}
@@ -81,5 +83,6 @@ function submit(r,p,b,error){
  if(r.answers.has(p.id))error(409,'Deine Eingabe ist schon gespeichert.');
  if(q.type==='estimate'?typeof n!=='number'||!Number.isFinite(n)||Math.abs(n)>1e12:!Number.isInteger(n)||n<0||n>3)error(400,'Antwort ungültig.');
  r.answers.set(p.id,n);
+ spass.recordAnswer(r,p);
 }
 module.exports={pick,pickShow,close,question,submit,startClock,bananaState,throwBanana};

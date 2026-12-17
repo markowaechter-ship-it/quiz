@@ -297,5 +297,33 @@
     }));
   }
 
-  window.PixelSprites = Object.freeze({ has: name => Object.prototype.hasOwnProperty.call(scenes, name), run, hydrate, overlay });
+  // ---------- Reaction icons (players send these to the big screen) ----------
+  const ICONS = {
+    tomate: ['....GG....', '...GGGG...', '..rrGGrr..', '.rrrrrrrr.', 'rrwrrrrrrr', 'rrwrrrrrrr', 'rrrrrrrrrr', '.rrrrrrrR.', '..rrrrrR..', '...RRRR...'],
+    splat:  ['r...r...r..', '.r..rr.r...', '..rrrrrr..r', 'rrrrrrrrrr.', '.rrrRrrrrr.', 'r.rrrrrrrrr', '..rrrrRrr..', '.rrrrrrr.r.', 'r..rr.rr...', '....r...r..'],
+    party:  ['.......y.m', '.....c..y.', '..m.yy.c..', '......yy..', '....FFF...', '...FfF....', '..FfF.....', '.FfF......', 'FfF.......', 'FF........'],
+    schock: ['..yyyyyy..', '.yyyyyyyy.', 'yykyyyykyy', 'ywkyyywkyy', 'yyyyyyyyyy', 'yyyykkyyyy', 'yyykRRkyyy', 'yyykRRkyyy', '.yyykkyyy.', '..yyyyyy..'],
+    kacke:  ['....hh....', '...hhhh...', '....hhhh..', '..hhhhhh..', '.hwkhhwkh.', '.hhhhhhhh.', 'hhhkkkkhhh', 'hhhhhhhhhh', '.hhhhhhhh.'],
+    herz:   ['.rr...rr.', 'rrrr.rrrr', 'rwrrrrrrr', 'rrrrrrrrr', '.rrrrrrr.', '..rrrrr..', '...rrr...', '....r....']
+  };
+  const iconCache = new Map();
+  // A crisp data URL for an icon, scaled up with whole pixels.
+  function icon(name, scale = 6) {
+    const rows = ICONS[name];
+    if (!rows || typeof document === 'undefined') return '';
+    const keyName = name + ':' + scale;
+    if (iconCache.has(keyName)) return iconCache.get(keyName);
+    const canvas = document.createElement('canvas');
+    const w = Math.max(...rows.map(r => r.length)), h = rows.length;
+    canvas.width = w * scale; canvas.height = h * scale;
+    const ctx = canvas.getContext?.('2d');
+    if (!ctx) return '';
+    ctx.scale(scale, scale);
+    draw(ctx, rows.map(r => r.padEnd(w, '.')), 0, 0);
+    const url = canvas.toDataURL();
+    iconCache.set(keyName, url);
+    return url;
+  }
+
+  window.PixelSprites = Object.freeze({ has: name => Object.prototype.hasOwnProperty.call(scenes, name), run, hydrate, overlay, icon, icons: Object.keys(ICONS).filter(k => k !== 'splat') });
 })();

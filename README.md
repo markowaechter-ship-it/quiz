@@ -64,3 +64,9 @@ Der Testlink bleibt nur nutzbar, solange der Codespace und der Spielserver laufe
 ## Tests
 
 npm test prüft unter anderem QR-Bild, Solo-Partie, zehn Teilnehmende, Controller-Rechte und Lesezeit.
+
+### Spass mit den Mitspielern
+
+- **Reaktionen:** Im Mehrspieler-Spiel hat jedes Handy unten eine Leiste mit Tomate, Konfetti, Schock, Häufchen und Herz. Was du tippst, fliegt mit deinem Namen über alle Bildschirme. Die Tomate klatscht auf den Schirm. Pro Person geht eine Reaktion etwa jede Sekunde.
+- **Pixel lästert:** Nach jeder Auflösung spricht Pixel die Leute direkt an: wer als Einzige(r) danebenlag, wer in Rekordzeit richtig war, wer beim Schätzen meilenweit weg war, wer auf eine Banane getreten ist, wer eine Pechsträhne hat.
+- **Pixels Awards:** Vor dem Endstand verleiht Pixel bis zu fünf Preise, zum Beispiel Blitzfinger, Schnecke des Abends, Schätz-Profi, Bananen-Opfer, Einzelgänger, Herdentier oder Pechsträhne. Niemand bekommt mehr als zwei.

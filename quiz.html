@@ -202,6 +202,10 @@ function start(r,c,k=''){
 function scores(players){return players.length?'<ol class="score">'+players.map((x,i)=>'<li data-rank-name="'+esc(x.name)+'"><span class="with-avatar">'+(i===0&&x.score>0?'<span class="crown" title="Führung">👑</span>':'')+avatarImg(x.avatar)+(!i||x.score!==players[i-1].score?(i+1):'·')+'. '+esc(x.name)+'</span><strong>'+x.score+' P</strong></li>').join('')+'</ol>':'<p>Noch keine Teilnehmenden.</p>'}
 const fmt=new Intl.NumberFormat('de-CH',{maximumFractionDigits:3});
 const arcadeImg=(icon,cls='')=>'<img class="'+cls+'" src="/arcade/'+icon+'.png" alt="" aria-hidden="true">';
+function awardShow(list){
+ if(!Array.isArray(list)||!list.length)return '';
+ return '<section class="awards" aria-label="Pixels Awards"><h2>🏆 Pixels Awards</h2><ol>'+list.map((a,i)=>'<li style="--i:'+i+'"><span class="award-icon" aria-hidden="true">'+esc(a.icon)+'</span><span class="award-text"><b>'+esc(a.title)+'</b><span class="with-avatar">'+avatarImg(a.avatar)+esc(a.name)+'</span><small>'+esc(a.detail)+'</small></span></li>').join('')+'</ol></section>';
+}
 function podium(players){
  const medals=['gold','silver','bronze'];
  return '<div class="podium">'+[1,0,2].map(i=>{
@@ -480,7 +484,7 @@ function draw(s,before){
   view+='</div>';
  }else if(s.phase==='end'){
   if(s.solo){const points=s.participants[0]?.score||0, key=s.ladder?'quizfunk-ladder-record':'quizfunk-solo-record', prev=player?Number(storage('device','getItem',key)||0):0;if(player&&points>prev)storage('device','setItem',key,String(points));view+=(s.ladder?.won||s.ladder?.cashedOut||!s.ladder?'<canvas class="sprite-strip tall" data-scene="fireworks" aria-hidden="true"></canvas>':'')+'<div class="k">'+(s.ladder?.won?'Solo · Ziel erreicht':s.ladder?.cashedOut?'Solo · Punkte mitgenommen':s.ladder?'Solo-Leiter · Endstand':'Solo · Endstand')+'</div><h1>'+fmt.format(points)+' Punkte</h1>'+ladderStage(s)+(player?'<p>Rekord auf diesem Gerät: '+fmt.format(Math.max(points,prev))+' Punkte.</p>':'')+(controls&&(s.show||s.ladder)?button('rematch','Neue Solopartie'):'')+button('finish','Zur Startseite',true);}
-  else view+='<canvas class="sprite-strip tall" data-scene="fireworks" aria-hidden="true"></canvas><div class="k">GAME OVER · ENDSTAND</div><h1>'+(s.participants.length?esc(s.participants[0].name)+(s.participants.filter(x=>x.score===s.participants[0].score).length>1?' & weitere teilen Platz 1!':' gewinnt!'):'Quiz beendet')+'</h1>'+(!player?podium(s.participants):'')+scores(s.participants)+(controls&&s.show?button('rematch','Revanche'):'')+button('finish','Zur Startseite',true);
+  else view+='<canvas class="sprite-strip tall" data-scene="fireworks" aria-hidden="true"></canvas><div class="k">GAME OVER · ENDSTAND</div><h1>'+(s.participants.length?esc(s.participants[0].name)+(s.participants.filter(x=>x.score===s.participants[0].score).length>1?' & weitere teilen Platz 1!':' gewinnt!'):'Quiz beendet')+'</h1>'+(!player?podium(s.participants):'')+awardShow(s.awards)+scores(s.participants)+(controls&&s.show?button('rematch','Revanche'):'')+button('finish','Zur Startseite',true);
  }else{
   const q=s.question, closed=s.phase==='result';
   const mine=player?s.participants.find(x=>x.name===s.me):null;
@@ -582,7 +586,7 @@ function tick(){
  $('clockfill').style.transform='scaleX('+Math.min(1,remaining/Math.max(1,duration))+')';
  $('clockbar').classList.toggle('urgent',remaining<=5000);
 }
-function receive(s){const before=state;if(before?.phase==='question')lastQuestion=before;else if(s.phase==='question'&&before?.phase==='result')window.PixelAudio?.stop();s.offset=s.now-Date.now();state=s;connectionRestored();saveTicket(s);draw(s,before);tick()}
+function receive(s){const before=state;if(before?.phase==='question')lastQuestion=before;else if(s.phase==='question'&&before?.phase==='result')window.PixelAudio?.stop();s.offset=s.now-Date.now();state=s;connectionRestored();saveTicket(s);draw(s,before);tick();updateReactBar(s);showReactions(s.reactions||[])}
 function lostRoom(e){
  const expiredCode=code, previousRole=role;
  forgetTicket(code,key);reset();
@@ -604,6 +608,25 @@ async function act(where,extra){
  finally{if(turn===serial){pending=false;refresh();}}
 }
 setInterval(refresh,800);setInterval(()=>{if(state&&(state.phase==='question'||state.phase==='result'&&state.question?.type==='estimate'))draw(state);tick()},200);
+// Reactions: a fixed bar on players' phones; every screen shows new ones flying.
+const reactionLabels={tomate:'Tomate werfen',party:'Feiern',schock:'Schock',kacke:'Buh',herz:'Herz'};
+const reactBar=typeof document.createElement==='function'?document.createElement('nav'):null;
+if(reactBar){reactBar.id='react-bar';reactBar.className='react-bar';reactBar.hidden=true;reactBar.setAttribute('aria-label','Reaktionen');document.body.append(reactBar);
+reactBar.addEventListener('click',sendReaction);}
+let reactionsSeen=null, reactBusy=false;
+function fillReactBar(){if(!reactBar||reactBar.childElementCount||!window.PixelSprites?.icon)return;for(const kind of window.PixelSprites.icons){const b=document.createElement('button');b.type='button';b.dataset.kind=kind;b.title=reactionLabels[kind]||kind;b.setAttribute('aria-label',reactionLabels[kind]||kind);const img=document.createElement('img');img.src=window.PixelSprites.icon(kind,4);img.alt='';b.append(img);reactBar.append(b);}}
+async function sendReaction(e){const b=e.target.closest('button');if(!b||reactBusy||!state)return;reactBusy=true;reactBar.classList.add('cooling');
+ try{const d=await api('react',{code,key,kind:b.dataset.kind});showReactions(d.reactions);window.PixelShow?.vibrate?.(15);}catch(err){}finally{setTimeout(()=>{reactBusy=false;reactBar.classList.remove('cooling')},1200)}}
+function showReactions(list){
+ if(!Array.isArray(list))return;
+ if(reactionsSeen===null){reactionsSeen=new Set(list.map(x=>x.id));return;}
+ for(const x of list)if(!reactionsSeen.has(x.id)){reactionsSeen.add(x.id);window.PixelShow?.react?.(x);}
+}
+function updateReactBar(s){
+ const player=role==='player'||(role==='host'&&s.remote);
+ const on=player&&!s.solo&&s.participants.length>1&&['question','result','end'].includes(s.phase);
+ if(!reactBar)return;if(on)fillReactBar();reactBar.hidden=!on;document.body.classList.toggle('has-react-bar',on);
+}
 if(params.has('screen'))start('screen',params.get('screen'));
 else if(params.has('host')&&sessionStorage.getItem('host'+params.get('host'))){const c=params.get('host');addresses=JSON.parse(sessionStorage.getItem('ad'+c)||'[]');start('host',c,sessionStorage.getItem('host'+c))}
 else if(params.has('join')){const c=params.get('join'), k=storage('tab','getItem','player'+c);if(k&&!leadKey)start('player',c,k);else join(c,leadKey)}

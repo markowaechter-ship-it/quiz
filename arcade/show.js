@@ -171,5 +171,50 @@
   }
   if (typeof document !== 'undefined' && document.addEventListener) tapFeedback();
 
-  window.PixelShow = Object.freeze({ intro, closeIntro, flash, vibrate, confetti, coins, callout, rows, settle });
+  // A reaction flies across the screen with the sender's name. A tomato
+  // flies at the screen and splats. At most 14 are on screen at once.
+  let flying = 0;
+  function react({ kind, name }) {
+    const sprites = window.PixelSprites;
+    if (!sprites?.icon || !document.body || flying >= 14) return;
+    const src = sprites.icon(kind, 6);
+    if (!src) return;
+    flying++;
+    const el = document.createElement('div');
+    el.className = 'reaction-fly';
+    el.setAttribute('aria-hidden', 'true');
+    const img = document.createElement('img');
+    img.src = src; img.alt = '';
+    const tag = document.createElement('span');
+    tag.textContent = name || '';
+    el.append(img, tag);
+    const x = 8 + Math.random() * 84;
+    el.style.left = x + 'vw';
+    document.body.append(el);
+    const done = () => { el.remove(); flying--; };
+    if (reduced() || !el.animate) { el.classList.add('still'); setTimeout(done, 1800); return; }
+    if (kind === 'tomate') {
+      const tx = (50 - x) * .4 + (Math.random() * 20 - 10), ty = -(35 + Math.random() * 25);
+      const fly = el.animate([
+        { transform: 'translate(-50%,0) scale(.6) rotate(0deg)' },
+        { transform: `translate(calc(-50% + ${tx}vw),${ty}vh) scale(1.6) rotate(720deg)` }
+      ], { duration: 650, easing: 'cubic-bezier(.3,.6,.5,1)', fill: 'forwards' });
+      fly.onfinish = () => {
+        img.src = sprites.icon('splat', 7);
+        el.classList.add('splatted');
+        window.PixelAudio?.sfx?.('drum');
+        el.animate([{ opacity: 1 }, { opacity: 1, offset: .7 }, { opacity: 0 }], { duration: 1500, fill: 'forwards' }).onfinish = done;
+      };
+      return;
+    }
+    const drift = Math.random() * 16 - 8;
+    el.animate([
+      { transform: 'translate(-50%,0) scale(.5)', opacity: 0 },
+      { transform: `translate(calc(-50% + ${drift / 3}vw),-12vh) scale(1.15)`, opacity: 1, offset: .15 },
+      { transform: `translate(calc(-50% - ${drift / 2}vw),-40vh) scale(1) rotate(${drift}deg)`, opacity: 1, offset: .6 },
+      { transform: `translate(calc(-50% + ${drift}vw),-70vh) scale(.9) rotate(${-drift}deg)`, opacity: 0 }
+    ], { duration: 2400, easing: 'ease-out', fill: 'forwards' }).onfinish = done;
+  }
+
+  window.PixelShow = Object.freeze({ intro, closeIntro, flash, vibrate, confetti, coins, callout, rows, settle, react });
 })();

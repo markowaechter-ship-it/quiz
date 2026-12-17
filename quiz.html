@@ -2,8 +2,24 @@
 <style>
 :root{color-scheme:dark;--bg:#101026;--panel:#211f40;--ink:#faf7ff;--dim:#ccc6e8;--lime:#e8ff86;--line:#5f5682}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 78% 7%,#50387a,transparent 50%),var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}header,main{max-width:960px;margin:auto;padding:0 1rem}header{padding-top:1.2rem;display:flex;justify-content:space-between;align-items:center}nav button{background:transparent;color:var(--dim);min-height:40px;border-color:var(--line)}.brand{font-weight:950;letter-spacing:.12em}.brand b{color:var(--lime)}main{padding-top:1.8rem;padding-bottom:2rem}.pane{border:1px solid var(--line);padding:clamp(1rem,4vw,2.8rem);border-radius:1.35rem;background:var(--panel);box-shadow:0 1rem 4rem #08081566}.k{color:var(--lime);font-weight:800;letter-spacing:.14em;font-size:.9rem;text-transform:uppercase}h1{font-size:clamp(2rem,6vw,4.4rem);letter-spacing:-.05em;line-height:1.03;margin:.4em 0}h2{font-size:clamp(1.45rem,3.7vw,2.95rem);line-height:1.15;margin:.35em 0 .6em}p{color:var(--dim)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.row{display:flex;gap:.65rem;flex-wrap:wrap;align-items:center}button,.button{font:inherit;font-weight:800;cursor:pointer;color:#111024;background:var(--lime);border:1px solid transparent;border-radius:.75rem;padding:.65rem 1rem;min-height:48px;text-decoration:none;display:inline-flex;justify-content:center;align-items:center;text-align:center}.secondary{color:var(--ink);background:#37315b;border-color:var(--line)}button:disabled{cursor:default;opacity:.68}.choice{justify-content:flex-start;text-align:left;gap:.65rem;background:#382d61;color:var(--ink);min-height:74px;overflow-wrap:anywhere}.choice:nth-child(2n){background:#293966}.choice strong{border-radius:.4rem;background:#0f102e99;padding:.17rem .5rem}.choice.good{background:#355b36;border:2px solid var(--lime)}.choice.picked{outline:3px solid #fff;outline-offset:-3px}.choice.static{cursor:default;opacity:1}.pill{display:inline-block;border-radius:10rem;background:#36305b;padding:.3rem .8rem;margin:.2rem}.code{font-variant-numeric:tabular-nums;font-size:clamp(2.7rem,10vw,6rem);font-weight:950;letter-spacing:.1em;line-height:1.04;color:var(--lime);margin:.2em 0}.qr{display:block;width:clamp(150px,28vw,250px);height:auto;border-radius:.6rem;margin:.8rem 0;background:white}.timer{font-variant-numeric:tabular-nums;min-width:3.5rem;font-weight:900;margin-left:auto}.score{list-style:none;padding:0}.score li{display:flex;justify-content:space-between;background:#30294e;padding:.55rem .85rem;border-radius:.6rem;margin:.35rem 0;gap:1rem;overflow-wrap:anywhere}label{display:block;margin:.65rem 0;font-weight:750}input,textarea{font:inherit;display:block;background:#15132d;color:var(--ink);border:1px solid var(--line);border-radius:.55rem;padding:.55rem .7rem;width:100%;max-width:43rem;margin-top:.22rem}input[type=number]{max-width:8rem}textarea{min-height:13rem}a{color:var(--lime);overflow-wrap:anywhere}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid white;outline-offset:3px}summary{cursor:pointer}.notice{min-height:1.5em;color:#ffd2c5;margin:.6rem 0}hr{border:0;border-top:1px solid var(--line);margin:1.3rem 0}#status:empty{display:none}@media(max-width:520px){main{padding-top:1rem}.home,.answers.player{grid-template-columns:1fr}.choice{min-height:60px}}@media(prefers-reduced-motion:no-preference){button:not(:disabled):hover,.button:hover{filter:brightness(1.13)}}
  .clockline{margin:1rem 0}.clockline strong{color:var(--ink);font-size:clamp(1.25rem,4vw,2.6rem)}.readnote{margin:.4rem 0 1rem;color:var(--lime);font-weight:750}.track{height:.65rem;border-radius:999px;background:#15132d;overflow:hidden;margin:.4rem 0 1rem}.track span{display:block;width:100%;height:100%;transform-origin:left;background:var(--lime)}.track.urgent span{background:#ffc1ac}.clockline [hidden]{display:none}@media(prefers-reduced-motion:no-preference){.track span{transition:transform .2s linear}}
+
+nav{display:flex;gap:.45rem;flex-wrap:wrap}#sound[hidden]{display:none}#sound[aria-pressed=true]{color:var(--lime);border-color:var(--lime)}
+.estimate-show{background:radial-gradient(ellipse at 55% 0,#382867,transparent 72%),#191632;border:1px solid #77669f;border-radius:1.1rem;padding:clamp(1rem,3vw,2rem)}
+.estimate-show .target-value{font-size:clamp(2rem,7vw,6rem);line-height:.98;letter-spacing:-.06em;margin:.25rem 0 .6rem;color:var(--lime);font-variant-numeric:tabular-nums;font-weight:950}
+.estimate-show .show-title{margin:0;color:#e3dbff;font-size:.88rem;font-weight:850;letter-spacing:.14em;text-transform:uppercase}
+.estimate-show .ticks{min-height:1.3em;display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;color:var(--dim);gap:.5rem;overflow-wrap:anywhere;font-size:.875rem}
+.estimate-show .lanes{list-style:none;padding:0;margin:.5rem 0 .9rem}
+.estimate-show .lane{margin:.45rem 0;padding:.48rem .7rem;border-radius:.55rem;background:#221d40;border:1px solid transparent}
+.estimate-show .lane.closest{border-color:#9abb70}.lane-head{display:flex;justify-content:space-between;gap:.55rem;flex-wrap:wrap;color:#f7f2ff;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.lane-head b{color:#efdcff}.lane-rail{position:relative;height:.5rem;margin:.48rem .5rem .18rem;border-radius:999px;background:repeating-linear-gradient(90deg,#5c5278 0 1px,#342b55 1px 25%)}
+.pin{position:absolute;left:var(--at);top:50%;width:.85rem;height:.85rem;border-radius:50%;background:#c8adff;transform:translate(-50%,-50%);border:2px solid #211940}
+.truth-pin{position:absolute;left:var(--truth);top:-.26rem;height:1rem;width:.19rem;background:var(--lime);border-radius:.1rem;transform:translateX(-50%)}
+.estimate-show .note{margin:.7rem 0 0}.estimate-show .settle{min-height:4.6rem;display:grid;align-content:center}
+.estimate-show .wait{color:var(--lime);font-size:clamp(1rem,2.5vw,1.7rem);font-weight:800;margin:.5rem 0}
+@keyframes slide-pin{from{left:0;opacity:0}to{left:var(--at);opacity:1}}@keyframes lift-in{from{transform:translateY(.35rem);opacity:.35}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:no-preference){.is-settling .pin{animation:slide-pin .6s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--row) * 45ms)}.result-pop{animation:lift-in .35s ease-out both}}
 </style>
-<header><span class="brand"><b>◉</b> QUIZFUNK</span><nav><button id="home">Startseite</button></nav></header>
+<header><span class="brand"><b>◉</b> QUIZFUNK</span><nav><button id="sound" aria-pressed="false" hidden>Ton aus</button><button id="home">Startseite</button></nav></header>
 <main><section class="pane" id="app"></section><p class="notice" id="status" role="status"></p></main>
 <script>
 const app=document.querySelector('#app'), notice=document.querySelector('#status'), params=new URLSearchParams(location.search);
@@ -13,7 +29,7 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const $=x=>document.getElementById(x), msg=x=>notice.textContent=x||'';
 const button=(id,label,second=false)=>'<button id="'+id+'"'+(second?' class="secondary"':'')+'>'+label+'</button>';
 const wire=(id,fn)=>{if($(id))$(id).onclick=fn};
-const reset=()=>{serial++;role='';key='';code='';state=null;drawKey='';pending=false;inAttempt=false;history.replaceState(null,'','/');msg('');home()};
+const reset=()=>{serial++;role='';key='';code='';state=null;drawKey='';pending=false;inAttempt=false;history.replaceState(null,'','/');$('sound').hidden=true;msg('');home()};
 $('home').onclick=()=>{if(role==='host'&&state?.phase!=='end'&&!confirm('Die Moderationsansicht verlassen? Du kannst sie in diesem Tab mit der Raumadresse wieder öffnen.'))return;reset()};
 async function api(what,data){const r=await fetch('/api/'+what,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(6000)});const d=await r.json();if(!r.ok)throw Error(d.error);return d}
 function home(pref=''){
@@ -35,11 +51,34 @@ function start(r,c,k=''){
  app.innerHTML='<h2>Verbinde mit dem Quiz …</h2>';refresh();
 }
 function scores(players){return players.length?'<ol class="score">'+players.map((x,i)=>'<li><span>'+(!i||x.score!==players[i-1].score?(i+1):'·')+'. '+esc(x.name)+'</span><strong>'+x.score+' P</strong></li>').join('')+'</ol>':'<p>Noch keine Teilnehmenden.</p>'}
+const fmt=new Intl.NumberFormat('de-CH',{maximumFractionDigits:3});
+let showAudio=null,soundOn=false,lastChime='';
+function audioButton(){const b=$('sound');b.textContent=soundOn?'Ton an':'Ton aus';b.setAttribute('aria-pressed',String(soundOn));}
+$('sound').onclick=async()=>{try{if(soundOn){soundOn=false;await showAudio.suspend()}else{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio){msg('Ton wird von diesem Browser nicht unterstützt.');return}showAudio=showAudio||new Audio();await showAudio.resume();soundOn=true;msg('')}audioButton()}catch{soundOn=false;audioButton();msg('Ton konnte nicht aktiviert werden.')}};
+function chime(room,i,at){
+ const event=room+':'+i+':'+at;if(lastChime===event)return;lastChime=event;
+ if(!soundOn||showAudio?.state!=='running')return;
+ [440,554.37,659.25].forEach((hz,n)=>{const start=showAudio.currentTime+.05+n*.105,o=showAudio.createOscillator(),g=showAudio.createGain();o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(.001,start);g.gain.exponentialRampToValueAtTime(.07,start+.027);g.gain.exponentialRampToValueAtTime(.001,start+.33);o.connect(g).connect(showAudio.destination);o.start(start);o.stop(start+.35);});
+}
+function estimateStage(q,settling){
+ const values=q.guesses.map(g=>g.value).concat(q.value), min=Math.min(...values),max=Math.max(...values),range=max-min;
+ const pct=v=>range?5+90*(v-min)/range:50,unit=esc(q.unit), first=q.guesses[0], best=first?q.guesses.filter(g=>g.gap===first.gap):[];
+ let result='<section class="estimate-show'+(settling?' is-settling':'')+'" aria-label="Schätzduell Auswertung"><p class="show-title">Auflösung · Schätzduell</p><div class="settle">';
+ result+=settling?'<p class="wait" role="status">Die Tipps sind drin …</p>':'<p class="target-value result-pop">'+fmt.format(q.value)+' '+unit+'</p>';
+ result+='</div>';
+ if(q.guesses.length){result+='<div class="ticks" aria-hidden="true">'+(settling?'':'<span>'+fmt.format(range?min:q.value-1)+'</span><span>'+fmt.format(range?max:q.value+1)+'</span>')+'</div><ul class="lanes">';
+ for(const [i,g] of q.guesses.entries()){
+  const closest=!settling&&best.includes(g);result+='<li class="lane'+(closest?' closest':'')+'"><div class="lane-head"><span>'+esc(g.name)+(closest?' · am nächsten':'')+'</span><b>'+fmt.format(g.value)+' '+unit+(!settling?' · '+fmt.format(g.gap)+' daneben':'')+'</b></div><div class="lane-rail" aria-hidden="true">'+(!settling?'<span class="truth-pin" style="--truth:'+pct(q.value)+'%"></span>':'')+'<span class="pin" style="--at:'+pct(g.value)+'%;--row:'+i+'"></span></div></li>';
+ }result+='</ul>';
+ }else result+='<p class="note">In dieser Runde hat niemand einen Tipp abgegeben.</p>';
+ return result+'</section>';
+}
 function isReading(s){return Date.now()+s.offset<s.startsAt}
 function draw(s){
- const reading=isReading(s);
- const signature=JSON.stringify([s.phase,s.i,s.participants,s.answered,s.selected,s.me,s.controls,s.pairing,reading]);if(signature===drawKey)return;const draft=$('typed')?.elements.answer?.value, previous=drawKey?JSON.parse(drawKey):[];drawKey=signature;
+ const reading=isReading(s),settling=s.phase==='result'&&s.question?.type==='estimate'&&Date.now()+s.offset<s.revealedAt+1350;
+ const signature=JSON.stringify([s.phase,s.i,s.participants,s.answered,s.selected,s.me,s.controls,s.pairing,reading,settling]);if(signature===drawKey)return;const draft=$('typed')?.elements.answer?.value, previous=drawKey?JSON.parse(drawKey):[];drawKey=signature;
  const host=role==='host', screen=role==='screen'||(host&&s.controllerOnly), player=role==='player'||(host&&s.solo&&!s.controllerOnly), controls=s.controllerOnly?s.controls:host, timed=s.phase==='question';
+ $('sound').hidden=!screen;
  const top='<div class="row"><span class="k">'+(screen?'Spielschirm':controls?'Controller · Spielleitung':esc(s.me||'Dein Controller'))+'</span>'+(timed?'<span class="pill">Raum '+esc(code)+'</span>':'<span class="pill">Raum '+esc(code)+'</span>')+'</div>';
  let view=top;
  if(s.phase==='lobby'&&s.pairing){
@@ -67,7 +106,11 @@ function draw(s){
    ? '<p class="readnote" role="status">'+(player?'Erst lesen. Die Eingabe öffnet gleich.':'Lesezeit · Antworten gleich möglich')+'</p>'
    : '<div class="clockline"><strong id="timer" role="timer" aria-label="Verbleibende Antwortzeit"></strong><div class="track" id="clockbar" aria-hidden="true"><span id="clockfill"></span></div></div>';
   if(q.type==='estimate'){
-    if(closed){view+='<p>Richtig: <strong>'+q.value+' '+esc(q.unit)+'</strong></p><ol class="score">'+q.guesses.map(g=>'<li><span>'+esc(g.name)+'</span><strong>'+g.value+' · '+g.gap+' daneben</strong></li>').join('')+'</ol>';}
+    if(closed){
+     if(screen||!player){view+=estimateStage(q,settling);if(!settling&&Date.now()+s.offset-s.revealedAt<2500)chime(code,s.i,s.revealedAt);}
+     else if(settling)view+='<p class="wait" role="status">Schau auf den Spielschirm: Auflösung gleich.</p>';
+     else view+='<p>Richtig: <strong>'+fmt.format(q.value)+' '+esc(q.unit)+'</strong>'+(s.selected!==undefined?' · Dein Tipp: '+fmt.format(s.selected):'')+'</p>';
+    }
     else if(player&&!locked)view+='<form id="typed"><label>Deine Schätzung ('+esc(q.unit)+')<input name="answer" type="number" step="any" inputmode="decimal" required></label><button>Tipp speichern</button></form>';
     else if(!closed&&!reading)view+='<p>Schätzung auf dem Handy eingeben.</p>';
   }else{
@@ -79,8 +122,8 @@ function draw(s){
   }
   view+='<p>'+s.answered+' von '+s.participants.length+' Eingaben'+(player&&s.selected!==undefined?' · Deine Eingabe ist gespeichert.':'')+'</p>';
   if(screen&&s.solo)view+='<p>Handy verbunden. Starte das Solospiel auf deinem Handy.</p>';
-  if(controls)view+=closed?button('next',s.i+1===s.total?'Endstand zeigen':'Nächste Runde'):!s.solo&&!reading?button('reveal','Jetzt auflösen',true):'';
-  if(closed&&!s.solo&&(!player||!s.controllerOnly))view+='<hr><h2>Zwischenstand</h2>'+scores(s.participants);
+  if(controls)view+=closed&&!settling?button('next',s.i+1===s.total?'Endstand zeigen':'Nächste Runde'):!s.solo&&!reading&&!closed?button('reveal','Jetzt auflösen',true):'';
+  if(closed&&!settling&&!s.solo&&(!player||!s.controllerOnly))view+='<hr><h2>Zwischenstand</h2>'+scores(s.participants);
 
  }
  app.innerHTML=view;tick();if(previous[0]===s.phase&&previous[1]===s.i&&draft&&$('typed'))$('typed').elements.answer.value=draft;
@@ -100,7 +143,7 @@ function tick(){
 function receive(s){s.offset=s.now-Date.now();state=s;draw(s);tick()}
 async function refresh(){if(!role||poll||pending)return;const turn=serial, action=flight;poll=true;try{const s=await api('state',{code,key});if(turn===serial&&action===flight)receive(s)}catch(e){if(turn===serial)msg('Verbindung: '+e.message)}finally{poll=false}}
 async function act(where,extra){if(pending)return;const turn=serial;pending=true;flight++;msg('');try{const s=await api(where,{code,key,...extra});if(turn===serial)receive(s)}catch(e){if(turn===serial)msg(e.message)}finally{if(turn===serial){pending=false;refresh()}}}
-setInterval(refresh,800);setInterval(()=>{if(state&&state.phase==='question')draw(state);tick()},200);
+setInterval(refresh,800);setInterval(()=>{if(state&&(state.phase==='question'||state.phase==='result'&&state.question?.type==='estimate'))draw(state);tick()},200);
 if(params.has('screen'))start('screen',params.get('screen'));
 else if(params.has('host')&&sessionStorage.getItem('host'+params.get('host'))){const c=params.get('host');addresses=JSON.parse(sessionStorage.getItem('ad'+c)||'[]');start('host',c,sessionStorage.getItem('host'+c))}
 else if(params.has('join')){const c=params.get('join'), k=sessionStorage.getItem('player'+c);if(k)start('player',c,k);else join(c,leadKey)}

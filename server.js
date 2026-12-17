@@ -22,7 +22,7 @@ function qrData(url){const q=qrcode(0,'M');q.addData(url);q.make();return q.crea
 function error(s,m){throw Object.assign(Error(m),{status:s})}
 function summary(r,p){
  const target=r.answers;
- return {code:r.code,publicOrigin,phase:r.phase,i:r.i,total:r.questions.length,startsAt:r.startsAt,deadline:r.deadline,now:Date.now(),answered:target.size,
+ return {code:r.code,publicOrigin,phase:r.phase,i:r.i,total:r.questions.length,revealedAt:r.phase==='result'?r.revealedAt:undefined,startsAt:r.startsAt,deadline:r.deadline,now:Date.now(),answered:target.size,
  participants:[...r.players.values()].map(x=>({name:x.name,score:x.score})).sort((a,b)=>b.score-a.score),
  pairing:!!r.pairKey,solo:!!r.solo,controllerOnly:!!r.controllerOnly,controls:!!p&&p.id===r.controller,me:p?.name,selected:p?target.get(p.id):undefined,question:mix.question(r,p)};
 }
@@ -98,6 +98,7 @@ const server=http.createServer(async(req,res)=>{
  if(!h)error(403,'Nur die Moderation kann das Spiel steuern.');
  if(b.action==='reveal'&&timed(r)){if(Date.now()<r.startsAt)error(409,'Die Lesezeit läuft noch.');mix.close(r);}
  else if(b.action==='next'&&(r.phase==='lobby'||r.phase==='result')){
+  if(r.controllerOnly&&r.phase==='result'&&r.questions[r.i].type==='estimate'&&Date.now()-r.revealedAt<1350)error(409,'Die Auflösung läuft noch.');
   if(r.i+1===r.questions.length)r.phase='end';
   else{r.i++;r.answers.clear();const q=r.questions[r.i];mix.startClock(r,'question',q.text+(q.options?' '+q.options.join(' '):''));}
  }else error(409,'Diese Aktion ist gerade nicht möglich.');

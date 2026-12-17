@@ -18,7 +18,7 @@ function startClock(r,phase,text){
 function close(r){
  const q=r.questions[r.i],type=q.type||'classic';
  const add=(id,n)=>{if(r.players.has(id))r.players.get(id).score+=n};
- r.phase='result';
+ r.phase='result';r.revealedAt=Date.now();
  for(const [id,answer] of r.answers){
   if(type==='estimate')add(id,Math.max(0,100-Math.round(100*Math.abs(answer-q.value)/Math.max(1,Math.abs(q.value)))));
   else if(answer===q.correct)add(id,100);

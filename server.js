@@ -1,7 +1,7 @@
 'use strict';
 const http=require('node:http'), fs=require('node:fs'), os=require('node:os'), crypto=require('node:crypto');
 const mix=require('./spielmix'),qrcode=require('qrcode-generator');
-const html=fs.readFileSync(__dirname+'/quiz.html'), demo=require('./fragen.json'), rooms=new Map();
+const html=fs.readFileSync(__dirname+'/quiz.html'), demo=require('./fragen.json'), classics=[...demo,...require('./fragenpool.json')], rooms=new Map();
 const token=()=>crypto.randomBytes(24).toString('hex');
 const ips=()=>{try{return Object.values(os.networkInterfaces()).flat().filter(x=>x.family==='IPv4'&&!x.internal).map(x=>x.address)}catch{return []}};
 const arcadeTypes={css:'text/css; charset=utf-8',png:'image/png',webp:'image/webp',ttf:'font/ttf'};
@@ -66,7 +66,7 @@ const server=http.createServer(async(req,res)=>{
   for(const [key,r] of rooms)if(expired(r,now))rooms.delete(key);
   if(rooms.size>=50)error(429,'Zu viele laufende Räume.');
   let code;do{code=String(crypto.randomInt(100000,1000000))}while(rooms.has(code));
-  const t=token(),solo=b.solo===true,controllerOnly=b.controllerOnly===true,questions=b.questions?checkQuestions(b.questions):b.mode==='mix'?mix.pick(demo):checkQuestions(demo);
+  const t=token(),solo=b.solo===true,controllerOnly=b.controllerOnly===true,questions=b.questions?checkQuestions(b.questions):b.mode==='mix'?mix.pick(classics):checkQuestions(demo);
   const players=new Map();
   if(solo&&!controllerOnly)players.set(t,{id:t,name:'Du',score:0});
   const pairKey=controllerOnly?token():null,pairUntil=now+5*60e3;

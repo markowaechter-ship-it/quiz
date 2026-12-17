@@ -223,3 +223,16 @@ body[data-view=home] .notice:empty,.notice:empty{display:none}
 .solo-ladder .current{outline:2px solid #83e6ff;outline-offset:-2px}
 .solo-ladder p{margin:.28rem 0 0;color:#ffe19b;font-size:clamp(1rem,2.2vh,1.25rem);line-height:1.06}
 @media(max-width:540px){.solo-ladder ol{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.connection-bar{margin:.2rem .35rem .45rem;padding:.35rem .6rem;border:1px solid #f1cc80;border-radius:.35rem;color:#fff0bd;background:#3a2a15;font-size:1.13rem;line-height:1.15}
+#resume-recent{display:block;margin:1rem auto 0}
+.ladder-choice{border-color:#f1c568;background:#3c2a17;color:#ffebb0}
+.checkpoint-hit .solo-ladder li.current{background:#75521d;color:#fff0be;outline-color:#ffe88d}
+@media(prefers-reduced-motion:no-preference){
+ .reveal-live .grid.answers .choice.good{animation:pixel-reveal .64s ease-out both}
+ .reveal-live .result-badge{animation:pixel-punch .36s .13s ease-out both}
+ .reveal-live.checkpoint-hit .solo-ladder{animation:checkpoint-light .95s ease-out both}
+}
+@keyframes pixel-reveal{0%,48%{filter:brightness(.74)}70%{filter:brightness(1.36)}100%{filter:none}}
+@keyframes pixel-punch{from{opacity:.3;transform:translateY(.23rem)}to{opacity:1;transform:none}}
+@keyframes checkpoint-light{0%,18%{filter:brightness(.9)}45%{filter:brightness(1.3)}100%{filter:none}}

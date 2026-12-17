@@ -8,7 +8,8 @@ const token=()=>crypto.randomBytes(24).toString('hex');
 const ips=()=>{try{return Object.values(os.networkInterfaces()).flat().filter(x=>x.family==='IPv4'&&!x.internal).map(x=>x.address)}catch{return []}};
 const arcadeTypes={css:'text/css; charset=utf-8',png:'image/png',webp:'image/webp',ttf:'font/ttf'};
 const port=Number(process.env.PORT||8787), ttl=6*3600e3;
-const publicOrigin=process.env.PUBLIC_ORIGIN?new URL(process.env.PUBLIC_ORIGIN).origin:'';
+const originSetting=process.env.PUBLIC_ORIGIN||process.env.RENDER_EXTERNAL_URL;
+const publicOrigin=originSetting?new URL(originSetting).origin:'';
 const hostPassword=process.env.HOST_PASSWORD||'';
 if(publicOrigin && !publicOrigin.startsWith('https://')) throw Error('Online: PUBLIC_ORIGIN muss HTTPS verwenden.');
 const safeEqual=(a,b)=>crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(),crypto.createHash('sha256').update(b).digest());
@@ -22,7 +23,7 @@ function allow(req,kind,max){
 }
 const expired=(r,now=Date.now())=>now-r.created>ttl||Boolean(r.pairKey&&now>=r.pairUntil);
 function qrData(url){const q=qrcode(0,'M');q.addData(url);q.make();return q.createDataURL(5,20)}
-function error(s,m){throw Object.assign(Error(m),{status:s})}
+function error(s,m,code){throw Object.assign(Error(m),{status:s,code})}
 function summary(r,p){
  const target=r.answers;
  return {code:r.code,publicOrigin,phase:r.phase,i:r.i,total:r.questions.length,revealedAt:r.phase==='result'?r.revealedAt:undefined,startsAt:r.startsAt,deadline:r.deadline,now:Date.now(),answered:target.size,
@@ -55,6 +56,8 @@ const server=http.createServer(async(req,res)=>{
  if(req.method==='GET'&&path==='/')return send(200,html,'text/html; charset=utf-8');
  const arc=path.match(/^\/arcade\/([a-z0-9-]+)\.(css|png|webp|ttf)$/);
  if(req.method==='GET'&&arc){try{return send(200,fs.readFileSync(__dirname+path),arcadeTypes[arc[2]])}catch(e){if(e.code!=='ENOENT')throw e;error(404,'Nicht gefunden.');}}
+ if(req.method==='GET'&&path==='/healthz')return send(200,{ok:true});
+ if(req.method==='GET'&&path==='/arcade/pixel-audio.js')return send(200,fs.readFileSync(__dirname+path),'text/javascript; charset=utf-8');
  if(req.method==='GET'&&path==='/api/config')return send(200,{protectedHost:Boolean(hostPassword)});
  if(req.method==='GET'&&path==='/api/demo')return send(200,demo);
  if(req.method==='GET'&&path==='/api/qr'){
@@ -93,10 +96,13 @@ const server=http.createServer(async(req,res)=>{
   return send(200,{code,key:t,addresses,...(pairingLink?{pairingLink,pairingQr:qrData(pairingLink)}:{})});
  }
  const r=rooms.get(String(b.code||''));
- if(!r||expired(r,now))error(404,'Raum nicht gefunden oder abgelaufen.');
+ if(!r||expired(r,now))error(404,'Raum nicht gefunden oder abgelaufen.','ROOM_EXPIRED');
  advance(r);
  const h=typeof b.key==='string'&&(r.controllerOnly?b.key===r.controller:b.key===r.t),p=typeof b.key==='string'&&r.players.get(b.key);
- if(path==='/api/state')return send(200,summary(r,p));
+ if(path==='/api/state'){
+  if(b.playerSession===true&&!p)error(403,'Dieser Browser ist nicht mehr mit dem Raum verbunden.','SESSION_GONE');
+  return send(200,summary(r,p));
+ }
  if(path==='/api/join'){
   allow(req,'join',120);
   if(r.phase!=='lobby')error(409,'Das Quiz hat schon begonnen.');
@@ -133,6 +139,7 @@ const server=http.createServer(async(req,res)=>{
   r.answers.clear();r.bananas.clear();r.bananaUsed.clear();r.pacts.clear();r.pactUsed.clear();r.keller=null;r.mitlaeufer=null;r.retry=null;r.deadline=0;r.startsAt=0;
   for(const x of r.players.values())x.score=0;
  }
+ else if(b.action==='cashout'){if(!ladder.cashOut(r))error(409,'Du kannst nur direkt nach der zweiten Sicherheitsstufe aussteigen.');r.phase='end';}
  else if(b.action==='reveal'&&timed(r)){if(Date.now()<r.startsAt)error(409,'Die Lesezeit läuft noch.');if(r.retry)error(409,'Die zweite Chance läuft noch.');if(r.show&&r.answers.size<r.players.size)error(409,'Warte auf alle Antworten oder den Ablauf des Timers.');finishRound(r);}
  else if(b.action==='next'&&(r.phase==='lobby'||r.phase==='result')){
   if(r.controllerOnly&&r.phase==='result'&&r.questions[r.i].type==='estimate'&&Date.now()-r.revealedAt<1350)error(409,'Die Auflösung läuft noch.');
@@ -141,6 +148,6 @@ const server=http.createServer(async(req,res)=>{
   else{if(r.phase==='result'&&r.i===3)keller.apply(r);r.i++;r.retry=null;r.answers.clear();const q=r.questions[r.i];mix.startClock(r,'question',q.text+(q.options?' '+q.options.join(' '):''));}
  }else error(409,'Diese Aktion ist gerade nicht möglich.');
  send(200,summary(r,p));
- }catch(e){send(e.status||500,{error:e.status?e.message:'Beim Server ist ein Fehler aufgetreten.'});if(!e.status)console.error(e);}
+ }catch(e){send(e.status||500,{error:e.status?e.message:'Beim Server ist ein Fehler aufgetreten.',code:e.status?e.code:undefined});if(!e.status)console.error(e);}
 });
 server.listen(port,'0.0.0.0',()=>{console.log('Quizfunk läuft: http://localhost:'+port);for(const ip of ips())console.log('Im selben WLAN: http://'+ip+':'+port)});

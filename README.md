@@ -30,6 +30,16 @@ In einer Mehrspielerpartie kannst du auf dem Handy einmal jemanden zu einem Pakt
 - **Mitläufer-Alarm:** Einmal pro Mehrspielerpartie kannst du vor deiner Antwort die bisherigen anonymen Stimmen einer Wissensfrage sehen. Der Stand bleibt für alle anderen verborgen.
 - **Zweite Chance:** Hat in einer normalen Wissensfrage mindestens eine Person getippt, aber niemand richtig, läuft eine zweite Tippzeit von fünf Sekunden. Jede Person kann neu tippen, aber nicht ihre alte Antwort wiederholen. Die richtige Antwort gibt 50 Punkte. Banane und Notfall-Pakt werden weiterhin nach den ersten Tipps gewertet. Die Regel gilt auch solo; das Doppelt-Finale bleibt unverändert.
 
+## Wiedereinstieg und Ton
+
+Bei einem kurzen Verbindungsunterbruch versucht Pixel-Quiz den aktuellen Raum automatisch wieder zu laden. Nach dem Schliessen eines Tabs kann dieselbe Browser-Installation die zuletzt gespielte Runde wieder öffnen, solange der Raum noch läuft. Räume bleiben nicht über einen Serverneustart hinweg erhalten.
+
+«Ton an» aktiviert Pixels Stimme und Arcade-Töne pro Gerät. Die Stimme nutzt eine lokal installierte deutsche Stimme. Ist keine da, bleiben die Original-Töne und alle Hinweise weiterhin als Text sichtbar.
+
+## Gratis-Testhosting über Render
+
+Als Web Service aus dem öffentlichen GitHub-Repo, Branch `main`, Runtime Node, Build Command `npm ci --ignore-scripts --no-audit --no-fund`, Start Command `npm start`, Health Check Path `/healthz` und genau einer Instanz. Die von Render gesetzte HTTPS-Adresse wird automatisch für Einladungen und QR-Codes übernommen; `PUBLIC_ORIGIN` kann sie bei Bedarf übersteuern. Keine Instanzskalierung aktivieren, da Räume im Arbeitsspeicher liegen. Der Gratis-Server kann bei Inaktivität schlafen; eine neue Verbindung braucht bis zum Aufwachen länger.
+
 ## GitHub Codespaces
 
 Port 8787 weiterleiten und für einen Test mit Handys auf Public stellen. Beim Start PUBLIC_ORIGIN auf die vollständige HTTPS-Adresse setzen. Der Raumaufbau im Browser braucht kein gemeinsames Passwort.

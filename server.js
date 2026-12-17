@@ -1,6 +1,6 @@
 'use strict';
 const http=require('node:http'), fs=require('node:fs'), os=require('node:os'), crypto=require('node:crypto');
-const mix=require('./spielmix'),pact=require('./pakt'),keller=require('./keller'),crowdAlarm=require('./mitlaeufer'),retry=require('./zweite-chance'),ladder=require('./ladder'),qrcode=require('qrcode-generator');
+const mix=require('./spielmix'),pact=require('./pakt'),keller=require('./keller'),crowdAlarm=require('./mitlaeufer'),retry=require('./zweite-chance'),ladder=require('./ladder'),stechen=require('./stechen'),qrcode=require('qrcode-generator');
 const avatars=require('./avatars');
 const html=fs.readFileSync(__dirname+'/quiz.html','utf8').replace('/* avatar catalog */[]',()=>JSON.stringify(avatars.catalog).replace(/</g,'\\u003c')), demo=require('./fragen.json'), rooms=new Map();
 const packs=fs.readdirSync(__dirname+'/fragenpakete').filter(name=>/^\d{2}\.json$/.test(name)).sort();
@@ -141,22 +141,22 @@ const server=http.createServer(async(req,res)=>{
  }
  if(path==='/api/answer'){
   if(!p)error(403,'Bitte zuerst beitreten.');
-  mix.submit(r,p,b,error);if(r.solo||r.answers.size>=r.players.size)finishRound(r);return send(200,summary(r,p));
+  mix.submit(r,p,b,error);if(r.solo||r.answers.size>=stechen.expected(r))finishRound(r);return send(200,summary(r,p));
  }
  if(path!=='/api/control')error(404,'Nicht gefunden.');
  if(!h)error(403,'Nur die Moderation kann das Spiel steuern.');
  if(b.action==='rematch'&&r.phase==='end'&&(r.show||r.ladder)){
   r.previousQuestions=r.questions;r.questions=r.ladder?ladder.pick(classics,r.previousQuestions):mix.pickShow(classics,r.solo||r.players.size<2,r.previousQuestions);if(r.ladder)r.ladder=ladder.setup();r.phase='lobby';r.i=-1;r.game++;
-  r.answers.clear();r.bananas.clear();r.bananaUsed.clear();r.pacts.clear();r.pactUsed.clear();r.keller=null;r.mitlaeufer=null;r.retry=null;r.deadline=0;r.startsAt=0;
+  r.answers.clear();r.bananas.clear();r.bananaUsed.clear();r.pacts.clear();r.pactUsed.clear();r.keller=null;r.mitlaeufer=null;r.retry=null;r.tiebreak=null;r.deadline=0;r.startsAt=0;
   for(const x of r.players.values())x.score=0;
  }
  else if(b.action==='cashout'){if(!ladder.cashOut(r))error(409,'Du kannst nur direkt nach der zweiten Sicherheitsstufe aussteigen.');r.phase='end';}
  else if(b.action==='reveal'&&r.phase==='result'){}
- else if(b.action==='reveal'&&timed(r)){if(Date.now()<r.startsAt)error(409,'Die Lesezeit läuft noch.');if(r.retry)return send(200,summary(r,p));if(r.show&&r.answers.size<r.players.size)error(409,'Warte auf alle Antworten oder den Ablauf des Timers.');finishRound(r);}
+ else if(b.action==='reveal'&&timed(r)){if(Date.now()<r.startsAt)error(409,'Die Lesezeit läuft noch.');if(r.retry)return send(200,summary(r,p));if(r.show&&r.answers.size<stechen.expected(r))error(409,'Warte auf alle Antworten oder den Ablauf des Timers.');finishRound(r);}
  else if(b.action==='next'&&(r.phase==='lobby'||r.phase==='result')){
   if(r.controllerOnly&&r.phase==='result'&&r.questions[r.i].type==='estimate'&&Date.now()-r.revealedAt<1350)error(409,'Die Auflösung läuft noch.');
   if(r.show&&r.phase==='lobby'&&!r.solo&&r.questions.some(q=>q.type==='crowd')!==(r.players.size>=2))r.questions=mix.pickShow(classics,r.players.size<2,r.previousQuestions);
-  if(r.ladder?.failed||r.i+1===r.questions.length)r.phase='end';
+  if(r.ladder?.failed||r.i+1===r.questions.length&&!stechen.start(r))r.phase='end';
   else{if(r.phase==='result'&&r.i===3)keller.apply(r);r.i++;r.retry=null;r.answers.clear();const q=r.questions[r.i];mix.startClock(r,'question',q.text+(q.options?' '+q.options.join(' '):''));}
  }else error(409,'Diese Aktion ist gerade nicht möglich.');
  send(200,summary(r,p));

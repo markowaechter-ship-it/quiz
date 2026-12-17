@@ -173,6 +173,17 @@
       if (Math.floor(t / 225) % 2) draw(ctx, S.bang, 14, 0);
     } },
 
+    // Intro for the tiebreak: two players stare each other down, sparks fly.
+    duel: { w: 40, h: 22, loop: 1600, render(ctx, t) {
+      ground(ctx, 40, 20);
+      const lean = Math.floor(t / 200) % 2;
+      dude(ctx, 4 + lean, 9, 0, 'b');
+      dude(ctx, 28 - lean, 9, 0, 'r', { flipX: true });
+      const k = Math.floor(t / 90);
+      for (let i = 0; i < 7; i++) dot(ctx, 17 + hash(i, k) * 6, 9 + hash(i + 5, k) * 7, ['y', 'w', 'c'][i % 3]);
+      if (k % 4 < 2) draw(ctx, S.bolt, 19, 2);
+    } },
+
     // Intro: the final is on fire.
     fire: { w: 20, h: 20, loop: 2400, render(ctx, t) {
       const step = Math.floor(t / 70);

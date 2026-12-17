@@ -1,6 +1,6 @@
 'use strict';
 const {randomInt}=require('node:crypto');
-const show=require('./gameshow'),pact=require('./pakt'),retry=require('./zweite-chance'),ladder=require('./ladder');
+const show=require('./gameshow'),pact=require('./pakt'),retry=require('./zweite-chance'),ladder=require('./ladder'),stechen=require('./stechen');
 const rounds=[
  {type:'estimate',category:'Vögel & andere Tiere',text:'Wie viele Herzen hat ein Oktopus?',value:3,unit:'Herzen'},
  {type:'estimate',category:'Brett- & Denkspiele',text:'Wie viele Felder hat ein normales Schachbrett?',value:64,unit:'Felder'},
@@ -48,6 +48,7 @@ function close(r){
  const winners=type==='crowd'?leaders(tally(q,[...r.answers.values()])):[];
  r.phase='result';r.revealedAt=Date.now();
  if(r.ladder){ladder.close(r,q);return;}
+ if(q.tiebreak){stechen.close(r,q);return;}
  for(const [id,answer] of r.answers){
   if(type==='estimate')add(id,Math.max(0,100-Math.round(100*Math.abs(answer-q.value)/Math.max(1,Math.abs(q.value)))));
   else if(type==='crowd'?winners.includes(answer):answer===q.correct)add(id,retry.points(r)??(q.finale?200:100));
@@ -64,11 +65,12 @@ function close(r){
 function question(r,p){
  const q=r.questions[r.i];if(!q||r.phase==='end')return null;
  const closed=r.phase==='result',type=q.type||'classic';
- const out={type,mode:r.ladder?'Solo-Leiter':q.finale?'Doppelt-Finale':modes[type],category:q.category,text:q.text,points:r.ladder?ladder.steps[r.i]:retry.points(r)??(q.finale?200:100)};
+ const out={type,mode:r.ladder?'Solo-Leiter':q.tiebreak?'Stechen':q.finale?'Doppelt-Finale':modes[type],category:q.category,text:q.text,points:r.ladder?ladder.steps[r.i]:q.tiebreak?1:retry.points(r)??(q.finale?200:100)};
  const answers=[...r.answers.values()];
  const counts=q.options?tally(q,answers):[], winners=type==='crowd'?leaders(counts):[];
  if(q.showBeat&&!r.retry){out.cue=q.showBeat;}
  if(closed&&r.show)out.comment=r.retry?(counts[q.correct]?'Die zweite Chance hat sich gelohnt.':'Zwei Versuche. Die Frage hat heute gewonnen.'):show.commentary(q,answers,counts,winners);
+ if(q.tiebreak){out.tiebreak=stechen.snapshot(r,p);if(closed)out.comment=stechen.comment(r);}
  if(type==='estimate'){out.unit=q.unit;if(closed){out.value=q.value;out.guesses=[...r.answers.entries()].map(([id,value])=>({name:r.players.get(id).name,value,gap:Math.abs(value-q.value)})).sort((a,b)=>a.gap-b.gap);}}
  else{out.options=q.options;if(closed){out.correct=q.correct;out.counts=counts;if(type==='crowd')out.winners=winners;}}
  return out;
@@ -79,6 +81,7 @@ function submit(r,p,b,error){
  if(Date.now()<r.startsAt)error(409,'Erst lesen. Die Antwortzeit hat noch nicht begonnen.');
  if(Boolean(b.retry)!==Boolean(r.retry)||(b.game!==undefined&&b.game!==r.game))error(409,'Diese Antwort gehört nicht zum aktuellen Versuch.');
  if(retry.isRepeat(r,p,n))error(409,'Wähle einen anderen Tipp für die zweite Chance.');
+ if(!stechen.mayAnswer(r,p))error(409,'Beim Stechen spielen nur die Punktgleichen.');
  if(r.answers.has(p.id))error(409,'Deine Eingabe ist schon gespeichert.');
  if(q.type==='estimate'?typeof n!=='number'||!Number.isFinite(n)||Math.abs(n)>1e12:!Number.isInteger(n)||n<0||n>3)error(400,'Antwort ungültig.');
  r.answers.set(p.id,n);

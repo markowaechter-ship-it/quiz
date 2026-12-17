@@ -52,7 +52,14 @@ async function play(){
   scoreBefore=r.participants.reduce((t,p)=>t+p.score,0);
  }
  assert.deepEqual(types,['classic','estimate','weird','classic','crowd','estimate','classic','classic']);
- const end=await control(h,'next');assert.equal(end.phase,'end');
+ let end=await control(h,'next');
+ for(let k=0;end.phase==='question';k++){
+  assert.equal(end.question.mode,'Stechen');assert.ok(k<3);
+  const names=end.question.tiebreak.players;
+  for(const [j,p] of [a,b,c].entries()){const me=end.participants.find(x=>x.name===['A','B','C'][j]);if(names.includes(me?.name))await answer(p,end,names.indexOf(me.name)?1e11:0);}
+  end=await control(h,'next');
+ }
+ assert.equal(end.phase,'end');
  await control(a,'rematch',403);
  const rematch=await control(h,'rematch');
  assert.equal(rematch.phase,'lobby');assert.equal(rematch.game,1);

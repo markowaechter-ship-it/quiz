@@ -33,7 +33,12 @@ async function api(route,data,status=200){
   await api('answer',{...b,i:0,answer:0},409);
   await api('answer',{...b,i:1,answer:q[1].correct});
   await api('control',{...host,action:'reveal'});
-  const end=await api('control',{...host,action:'next'});assert.equal(end.phase,'end');assert.deepEqual(end.participants.map(p=>p.score),[100,100]);
+  const tie=await api('control',{...host,action:'next'});assert.equal(tie.phase,'question');assert.equal(tie.question.mode,'Stechen');assert.equal(tie.question.type,'estimate');assert.equal(tie.question.value,undefined);
+  assert.deepEqual(tie.question.tiebreak.players.sort(),['Mond','Sonne']);
+  const tb={code,i:tie.i,phase:'question'};
+  await api('answer',{...a,...tb,answer:0});await api('answer',{...b,...tb,answer:1e11});
+  const decided=await api('state',{...a});assert.equal(decided.phase,'result');assert.equal(decided.question.tiebreak.winner,'Mond');assert.match(decided.question.comment||'Mond gewinnt das Stechen!',/Mond gewinnt das Stechen/);
+  const end=await api('control',{...host,action:'next'});assert.equal(end.phase,'end');assert.deepEqual(end.participants.map(p=>[p.name,p.score]),[['Mond',101],['Sonne',100]]);
   console.log('OK: Moderation getrennt, zwei Teilnehmende, Antwortschutz, Auflösung, Rangliste und Online-Teilnahmelink.');
  }finally{child.kill()}
 })().catch(e=>{console.error(e);process.exitCode=1});

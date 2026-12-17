@@ -208,7 +208,8 @@ function setViewMode(m){storage('device','setItem',viewKey,m==='remote'?'remote'
 const hostFace='<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="7" y="0" width="2" height="2" fill="#ffdc76"/><rect x="2" y="2" width="12" height="11" fill="#50e7ff"/><rect x="3" y="3" width="10" height="9" fill="#241b3e"/><rect x="5" y="5" width="2" height="2" fill="#7dff9b"/><rect x="9" y="5" width="2" height="2" fill="#7dff9b"/><rect class="mouth" x="6" y="9" width="4" height="1" fill="#ff58bc"/><rect x="0" y="6" width="2" height="4" fill="#a98bff"/><rect x="14" y="6" width="2" height="4" fill="#a98bff"/><rect x="4" y="13" width="8" height="2" fill="#a98bff"/></svg>';
 function pixelHost(text,mood='talking'){return text?'<div class="pixel-host '+mood+'">'+hostFace+'<p class="bubble"><b>PIXEL</b> '+esc(text)+'</p></div>':'';}
 const shapes=['▲','●','■','◆'];
-const modeIntro={'Klassiker':['🧠','','brain'],'Schätzduell':['📏','Wer am nächsten liegt, gewinnt.','ruler'],'Denkfalle':['🪤','Vorsicht: Die naheliegende Antwort ist oft falsch.','trap'],'Was tippt die Runde?':['👥','Tippe, was die meisten tippen.','crowd'],'Doppelt-Finale':['🔥','','fire'],'Solo-Leiter':['🪜','Falsch heisst: Lauf vorbei. Stufe 3 und 5 sind sicher.','ladder']};
+const modeIntro={'Klassiker':['🧠','','brain'],'Schätzduell':['📏','Wer am nächsten liegt, gewinnt.','ruler'],'Denkfalle':['🪤','Vorsicht: Die naheliegende Antwort ist oft falsch.','trap'],'Was tippt die Runde?':['👥','Tippe, was die meisten tippen.','crowd'],'Doppelt-Finale':['🔥','','fire'],'Solo-Leiter':['🪜','Falsch heisst: Lauf vorbei. Stufe 3 und 5 sind sicher.','ladder'],'Stechen':['⚔️','Wer am nächsten liegt, gewinnt.','duel']};
+const tieAhead=s=>!s.solo&&!s.ladder&&s.participants.length>1&&s.participants[0].score===s.participants[1].score;
 let lastIntro='',lastEnd='',lastTick=0;
 function showIntro(s){
  const show=window.PixelShow;if(!show||s.phase!=='question')return;
@@ -217,7 +218,7 @@ function showIntro(s){
  if(Date.now()+s.offset>s.startsAt-1200)return;
  const q=s.question,[icon,rule,scene]=modeIntro[q.mode]||['❓','',''];
  if(s.ladder){const saved=s.ladder.saves.includes(s.i);show.intro({key:'Solo-Leiter',icon:saved?'🔒':icon,scene:saved?'':scene,kicker:'Stufe '+(s.i+1)+' von '+s.total,title:fmt.format(s.ladder.steps[s.i])+' Punkte',rule});}
- else show.intro({key:q.mode,icon,scene,kicker:q.mode==='Doppelt-Finale'?'Finale · doppelte Punkte':'Frage '+(s.i+1)+' von '+s.total,title:q.mode,rule});
+ else show.intro({key:q.mode,icon,scene,kicker:q.tiebreak?'Gleichstand! '+q.tiebreak.players.join(' vs '):q.mode==='Doppelt-Finale'?'Finale · doppelte Punkte':'Frage '+(s.i+1)+' von '+s.total,title:q.mode,rule});
  window.PixelAudio?.sfx?.('whoosh');
 }
 function overtakes(prev,now){
@@ -249,6 +250,7 @@ function audioButton(){
 function revealPersonal(s){
  if(s.selected===undefined)return false;
  const q=s.question;
+ if(q.tiebreak)return q.tiebreak.winner===s.me;
  return q.type==='crowd'?q.winners?.includes(s.selected):s.selected===(q.type==='estimate'?q.value:q.correct);
 }
 function present(s,player,screen,before){
@@ -409,7 +411,8 @@ function resultBadge(s,player){
   if(q.type==='estimate')detail='Richtiger Wert: '+fmt.format(q.value)+' '+q.unit;
   else if(q.type!=='crowd')detail='Richtig: '+q.options[q.correct];
  }else if(q.type==='estimate'){
-  const gap=Math.abs(s.selected-q.value);tone=gap===0?'good':'neutral';label=gap===0?'Genau getroffen!':'Dein Tipp: '+fmt.format(s.selected)+' '+q.unit;detail=gap===0?'Richtiger Wert: '+fmt.format(q.value)+' '+q.unit:fmt.format(gap)+' '+q.unit+' daneben · Richtig: '+fmt.format(q.value)+' '+q.unit;
+  const gap=Math.abs(s.selected-q.value);tone=gap===0?'good':'neutral';label=gap===0?'Genau getroffen!':'Dein Tipp: '+fmt.format(s.selected)+' '+q.unit;
+   if(q.tiebreak?.winner){tone=q.tiebreak.winner===s.me?'good':'bad';label=q.tiebreak.winner===s.me?'Stechen gewonnen! · Dein Tipp: '+fmt.format(s.selected)+' '+q.unit:label;}detail=gap===0?'Richtiger Wert: '+fmt.format(q.value)+' '+q.unit:fmt.format(gap)+' '+q.unit+' daneben · Richtig: '+fmt.format(q.value)+' '+q.unit;
  }else if(q.type==='crowd'){
   const won=q.winners?.includes(s.selected);tone=won?'good':'bad';label=won?'Mehrheit getroffen!':'Nicht die Mehrheit';detail=q.winners?.length?'Meistgewählt: '+q.winners.map(i=>q.options[i]).join(' · '):'Keine Stimmen';
  }else{
@@ -468,7 +471,7 @@ function draw(s,before){
  }else{
   const q=s.question, closed=s.phase==='result';
   const mine=player?s.participants.find(x=>x.name===s.me):null;
-  view='<div class="round-meta"><span>Frage '+(s.i+1)+' von '+s.total+'</span><b>'+esc(q.mode)+'</b>'+(mine?'<span class="with-avatar me-avatar'+(closed&&!settling&&s.selected!==undefined?(revealPersonal(s)?' mood-good':' mood-bad'):'')+'">'+avatarImg(mine.avatar)+'<span id="live-points">'+fmt.format(mine.score)+' Punkte</span></span>':'')+'</div><div class="round-content">'+ladderStage(s);
+  view='<div class="round-meta"><span>'+(q.tiebreak?'⚔️ '+esc(q.tiebreak.players.join(' vs ')):'Frage '+(s.i+1)+' von '+s.total)+'</span><b>'+esc(q.mode)+'</b>'+(mine?'<span class="with-avatar me-avatar'+(closed&&!settling&&s.selected!==undefined?(revealPersonal(s)?' mood-good':' mood-bad'):'')+'">'+avatarImg(mine.avatar)+'<span id="live-points">'+fmt.format(mine.score)+' Punkte</span></span>':'')+'</div><div class="round-content">'+ladderStage(s);
   if(!remote)view+='<h2 class="question">'+esc(q.text)+'</h2>';
   if(s.retry?.active)view+='<p class="trio-notice retry-callout" role="status"><strong>Zweite Chance!</strong> 5 Sek. · +50 Punkte</p>';
   if(!closed&&q.cue&&(!player||q.type==='crowd'))view+=pixelHost(q.cue);
@@ -481,6 +484,7 @@ function draw(s,before){
     if(closed){
      if(settling)view+='<p class="readnote" role="status">Die Tipps sind drin. Auflösung gleich …</p>';
     }
+    else if(player&&q.tiebreak&&!q.tiebreak.playing)view+='<p class="readnote" role="status">⚔️ Stechen zwischen '+esc(q.tiebreak.players.join(' und '))+'. Du schaust zu.</p>';
     else if(player&&!locked)view+='<form id="typed"><label>Deine Schätzung ('+esc(q.unit)+')<input id="estimate-answer" name="answer" type="number" step="any" inputmode="decimal" required></label><button>Antwort abgeben</button></form>';
     else if(!player&&!closed&&!reading)view+='<p>Schätzung auf dem Handy eingeben.</p>';
   }else{
@@ -495,7 +499,7 @@ function draw(s,before){
     view+='</div>';
     }
   }
-  if(!closed&&player)view+='<p class="status-line" role="status">'+(s.selected!==undefined?'✓ Gespeichert':'')+(s.solo?'':(s.selected!==undefined?' · ':'')+s.answered+'/'+s.participants.length+' haben geantwortet')+'</p>';
+  if(!closed&&player)view+='<p class="status-line" role="status">'+(s.selected!==undefined?'✓ Gespeichert':'')+(s.solo?'':(s.selected!==undefined?' · ':'')+s.answered+'/'+(s.question?.tiebreak?.players.length||s.participants.length)+' haben geantwortet')+'</p>';
 
   if(closed&&!settling&&q.comment)view+=pixelHost(q.comment,player&&s.selected!==undefined?(revealPersonal(s)?'talking happy':'talking sad'):'talking');
   const canAdvance=controls&&(closed&&!settling||!s.solo&&!reading&&!closed&&!s.retry?.active&&(!s.show||s.answered===s.participants.length));
@@ -503,7 +507,7 @@ function draw(s,before){
   view+=bananaNotice(s)+pactNotice(s,player)+kellerStage(s,player)+mitlaeuferStage(s,player);
   const extra=closed&&!settling;
   if(s.ladder?.canCashOut&&controls)view+='<p class="trio-notice ladder-choice">1’000 sicher. Aufhören oder weiter um 5’000?</p>';
-  view+='<div class="round-actions">'+(canAdvance?(closed?button('next',s.ladder?.failed||s.i+1===s.total?'Endstand zeigen':s.ladder?.canCashOut?'Weiterspielen':'Nächste Runde'):button('reveal','Jetzt auflösen',true)):'')+
+  view+='<div class="round-actions">'+(canAdvance?(closed?button('next',(s.i+1===s.total&&!s.ladder?.failed&&tieAhead(s))?(q.tiebreak?'Noch ein Stechen':'⚔️ Zum Stechen'):s.ladder?.failed||s.i+1===s.total?'Endstand zeigen':s.ladder?.canCashOut?'Weiterspielen':'Nächste Runde'):button('reveal','Jetzt auflösen',true)):'')+
    (controls&&s.ladder?.canCashOut?button('cashout','1’000 mitnehmen',true):'')+
    (extra&&player&&!s.solo?button('show-scores','Zwischenstand',true):'')+
    (banana?button('show-banana','🍌 Banane',true):'')+pactLauncher(s,player)+'</div>';

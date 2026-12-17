@@ -71,6 +71,8 @@ const values=s=>Object.fromEntries(s.participants.map(x=>[x.name,x.score]));
   if(result.retry?.active)for(const player of [x,y])await api('answer',{...player,i,answer:1,retry:true});
   if(i===0){const snap=await state(x);assert.deepEqual(snap.pact.targets,[]);await pact(y,'invite',1,'Quiz',409);}
  }
+ const tie=await control(rem,'next');assert.equal(tie.question.mode,'Stechen');
+ await api('answer',{...x,i:tie.i,answer:0});await api('answer',{...y,i:tie.i,answer:1e11});
  await control(rem,'next');await control(rem,'rematch');
  assert.deepEqual((await state(x)).pact.targets,['Fun']);
  await pact(x,'invite',0,'Fun',409);

@@ -71,6 +71,15 @@ const points=s=>Object.fromEntries(s.participants.map(x=>[x.name,x.score]));
   const result=await control(host,'reveal');
   if(result.retry?.active)for(const p of [a,b,c])await answer(p,i,0,true);
  }
+ const tie=await control(host,'next');assert.equal(tie.question.mode,'Stechen');
+ const byName={Nina:a,Luca:b,Kim:c}, duel=tie.question.tiebreak.players.map(n=>byName[n]), watcher=[a,b,c].find(p=>!duel.includes(p));
+ assert.ok(duel.length>=2);
+ if(watcher){assert.equal((await state(watcher)).question.tiebreak.playing,false);await answer(watcher,tie.i,5,false,409);}
+ for(const p of duel)await answer(p,tie.i,10);
+ assert.equal((await state(duel[0])).question.tiebreak.again,true);
+ const tie2=await control(host,'next');assert.equal(tie2.question.mode,'Stechen');assert.notEqual(tie2.question.text,tie.question.text);
+ for(const [k,p] of duel.entries())await answer(p,tie2.i,k?1e11:-1);
+ assert.equal((await state(a)).question.tiebreak.winner,tie.question.tiebreak.players[0]);
  assert.equal((await control(host,'next')).phase,'end');
  const reset=await control(host,'rematch');assert.equal(reset.game,1);assert.equal(reset.keller,undefined);
  await control(host,'next');await answer(a,0,0);assert.equal((await state(b)).mitlaeufer.available,true);

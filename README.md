@@ -31,6 +31,10 @@ In einer Mehrspielerpartie kannst du auf dem Handy einmal jemanden zu einem Pakt
 - **Mitläufer-Alarm:** Einmal pro Mehrspielerpartie kannst du vor deiner Antwort die bisherigen anonymen Stimmen einer Wissensfrage sehen. Der Stand bleibt für alle anderen verborgen.
 - **Zweite Chance:** Hat in einer normalen Wissensfrage mindestens eine Person getippt, aber niemand richtig, läuft eine zweite Tippzeit von fünf Sekunden. Jede Person kann neu tippen, aber nicht ihre alte Antwort wiederholen. Die richtige Antwort gibt 50 Punkte. Banane und Notfall-Pakt werden weiterhin nach den ersten Tipps gewertet. Die Regel gilt auch solo; das Doppelt-Finale bleibt unverändert.
 
+## Stechen bei Gleichstand
+
+Liegen nach der letzten Frage zwei oder mehr Personen punktgleich vorne, folgt ein Stechen: eine Schätzfrage nur für die Punktgleichen, alle anderen schauen zu. Wer am nächsten dran ist, bekommt einen Punkt und gewinnt. Liegen wieder alle gleich nah, gibt es ein weiteres Stechen.
+
 ## Show-Modus und Ansicht
 
 Jede Frage startet mit einer kurzen Titelkarte, Regeln erscheinen nur beim ersten Mal pro Gerät. Die Auflösung läuft als kleine Show: Trommelwirbel, falsche Antworten verblassen, die richtige leuchtet auf, dann Konfetti, Münzen und Überhol-Meldungen. Pixel moderiert als animierte Figur.

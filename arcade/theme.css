@@ -211,3 +211,15 @@ body[data-view=home] .notice:empty,.notice:empty{display:none}
 .choice.retry-used{opacity:.55}
 .mitlaeufer-counts strong{display:inline-block}
 .keller-choices button{min-height:2.25rem}
+
+#solo-mix{min-height:2rem;padding:.18rem .35rem;background:transparent;box-shadow:none;border-color:transparent;text-decoration:underline;color:#c7b7e4;font-size:1rem}
+.solo-ladder{margin:.32rem 0 .55rem}
+.solo-ladder ol{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.24rem;list-style:none;padding:0;margin:0}
+.solo-ladder li{min-width:0;display:grid;text-align:center;gap:.07rem;padding:.18rem .07rem;border:1px solid #6a528c;border-radius:.3rem;background:#1d1630;color:#ded3ec;line-height:1.02}
+.solo-ladder li span{font-size:clamp(.7rem,1.55vh,.95rem);white-space:nowrap}
+.solo-ladder li b{font-size:clamp(.94rem,2.3vh,1.35rem);font-weight:normal}
+.solo-ladder .safe{border-color:#e5b763;color:#ffe19b}
+.solo-ladder .reached{background:#193829;color:#9dffd0;border-color:#498b73}
+.solo-ladder .current{outline:2px solid #83e6ff;outline-offset:-2px}
+.solo-ladder p{margin:.28rem 0 0;color:#ffe19b;font-size:clamp(1rem,2.2vh,1.25rem);line-height:1.06}
+@media(max-width:540px){.solo-ladder ol{grid-template-columns:repeat(4,minmax(0,1fr))}}

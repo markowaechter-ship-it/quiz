@@ -12,6 +12,10 @@ Pixel-Quiz ist eine Gameshow für 1–10 Personen: Klassiker, Schätzduelle, Den
 
 In «Was tippt die Runde?» erhalten die meistgewählten Antworten Punkte (bei Gleichstand zählen alle Erstplatzierten). Solo wird die Gruppenrunde durch eine zweite Denkfalle ersetzt. Das Finale gibt 200 statt 100 Punkte für eine richtige Antwort.
 
+## Solo-Quizleiter
+
+«Solo spielen» startet eine Leiter mit acht Wissensfragen. Mit einer richtigen Antwort steigst du eine Stufe auf. Bei Frage 3 (300 Punkte) und Frage 5 (1’000 Punkte) sicherst du deinen Stand. Ein falscher oder fehlender Tipp beendet den Lauf und du behältst die zuletzt gesicherten Punkte. Die Zielstufe bringt 5’000 Punkte. Der bisherige Solo-Mix mit zweiter Chance bleibt über «Lieber den Solo-Mix spielen» verfügbar.
+
 ## Bananenschale 🍌
 
 In einer Mehrspielerrunde kannst du einmal pro Partie auf dem Handy eine Bananenschale legen, bevor die nächste Klassikerfrage startet. Antwortet die Zielperson falsch oder gar nicht, verliert sie einen Punkt. Antwortet sie richtig, verlierst du stattdessen den Punkt. Niemand fällt unter null Punkte. Pro Frage kann jede Person nur eine Bananenschale abbekommen. Platzierung und Auflösung sieht die ganze Runde auf Handys und Spielschirm. Im Solospiel und vor Schätzduellen ist der Joker nicht verfügbar.

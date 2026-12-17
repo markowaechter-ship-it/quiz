@@ -56,9 +56,9 @@ function skin(view,phase=''){
 }
 function home(pref=''){
  skin('home'); app.classList.remove('result-round');
- app.innerHTML='<div class="hero quick-home"><p class="eyebrow">1–10 Personen · 8 Runden</p><h1>Pixel-Quiz <span>Arcade</span></h1><p>Eine schnelle Quizshow für dich und deine Freunde.</p><div class="start-actions"><div class="start-tile">'+button('online','Neues Spiel')+'<span>Raum erstellen und Freunde einladen</span></div><div class="start-tile">'+button('join','Mitspielen',true)+'<span>Mit einem Raumcode beitreten</span></div><div class="start-tile">'+button('solo','Solo spielen',true)+'<span>Ohne Einrichtung direkt zur ersten Frage</span></div></div></div>';
+ app.innerHTML='<div class="hero quick-home"><p class="eyebrow">1–10 Personen · 8 Runden</p><h1>Pixel-Quiz <span>Arcade</span></h1><p>Eine schnelle Quizshow für dich und deine Freunde.</p><div class="start-actions"><div class="start-tile">'+button('online','Neues Spiel')+'<span>Raum erstellen und Freunde einladen</span></div><div class="start-tile">'+button('join','Mitspielen',true)+'<span>Mit einem Raumcode beitreten</span></div><div class="start-tile">'+button('solo','Solo spielen',true)+'<span>Quizleiter mit Sicherheitsstufen</span>'+button('solo-mix','Lieber den Solo-Mix spielen',true)+'</div></div></div>';
  side();fitPage();
- wire('solo',()=>openGame({solo:true},$('solo')));wire('online',setup);wire('join',()=>join(pref));
+ wire('solo',()=>openGame({solo:true,ladder:true},$('solo')));wire('solo-mix',()=>openGame({solo:true},$('solo-mix')));wire('online',setup);wire('join',()=>join(pref));
 }
 function join(pref='', pairingKey=''){
  skin('controller','join');
@@ -79,7 +79,7 @@ async function openGame(input,trigger){
  const turn=serial;inAttempt=true;trigger.disabled=true;msg('');
  let room;
  try{
-  const b={...input,duration:Number(input.duration)||defaultDuration,mode:'show',controllerOnly:true,remote:true,origin:location.origin};
+  const b={...input,duration:Number(input.duration)||defaultDuration,mode:input.ladder?'ladder':'show',controllerOnly:true,remote:true,origin:location.origin};
   if(input.questions?.trim()){try{b.questions=JSON.parse(input.questions)}catch{throw Error('Bitte das JSON-Format der Fragen prüfen.')}}else delete b.questions;
   room=await api('create',b);
   if(turn===serial&&input.solo)await api('control',{code:room.code,key:room.key,action:'next'});
@@ -190,6 +190,15 @@ function pixelIcon(kind){
  const path=kind==='good'?'M3 7h2v2h2V7h2V5h2V3h2v4h-2v2H9v2H7v2H5v-2H3z':kind==='bad'?'M4 4h2v2h2v2h2V6h2V4h2v2h-2v2h-2v2h2v2h2v2h-2v-2h-2v-2H8v2H6v2H4v-2h2v-2h2V8H6V6H4z':'M7 4h4v2H9v1h2v2H9v3H7V9h2V7H7zm0 10h2v2H7z';
  return '<svg class="pixel-result-icon" aria-hidden="true" viewBox="0 0 18 18" shape-rendering="crispEdges"><path fill="'+base+'" d="M4 1h10v2h3v3h1v6h-1v3h-3v2H4v-2H1v-3H0V6h1V3h3z"/><path fill="'+color+'" d="'+path+'"/></svg>';
 }
+function ladderStage(s){
+ const l=s.ladder;if(!l)return '';
+ const steps=l.steps.map((score,i)=>{
+  const saved=l.saves.includes(i), reached=i<l.cleared, here=i===s.i;
+  return '<li class="'+(reached?'reached ':'')+(saved?'safe ':'')+(here?'current':'')+'"'+(here?' aria-current="step"':'')+'><span>'+(saved?'🔒 ':'')+'Stufe '+(i+1)+'</span><b>'+fmt.format(score)+'</b></li>';
+ }).join('');
+ const note=l.justSaved?'Meilenstein erreicht! '+fmt.format(l.bank)+' Punkte sind jetzt gesichert.':l.failed?'Dein Lauf endet hier. Gesichert: '+fmt.format(l.bank)+' Punkte.':l.won?'Ziel erreicht!':'Gesichert: '+fmt.format(l.bank)+' Punkte';
+ return '<section class="solo-ladder" aria-label="Solo-Quizleiter"><ol>'+steps+'</ol><p'+(l.justSaved||l.failed||l.won?' role="status"':'')+'>'+esc(note)+'</p></section>';
+}
 function resultBadge(s,player){
  const q=s.question;if(s.phase!=='result')return '';
  let tone='neutral',label='Auflösung',detail='';
@@ -206,14 +215,14 @@ function resultBadge(s,player){
  }else if(q.type==='crowd'){
   const won=q.winners?.includes(s.selected);tone=won?'good':'bad';label=won?'Mehrheit getroffen!':'Nicht die Mehrheit';detail=q.winners?.length?'Meistgewählt: '+q.winners.map(i=>q.options[i]).join(' · '):'Keine Stimmen';
  }else{
-  const correct=s.selected===q.correct;tone=correct?'good':'bad';label=correct?'Richtig!':'Falsch!';detail=correct?'+'+(q.points||100)+' Punkte für diese Antwort':'Richtig: '+q.options[q.correct];
+  const correct=s.selected===q.correct;tone=correct?'good':'bad';label=correct?'Richtig!':'Falsch!';detail=correct?(s.ladder?fmt.format(q.points)+' Punkte erreicht':'+'+(q.points||100)+' Punkte für diese Antwort'):'Richtig: '+q.options[q.correct];
  }
  return '<div class="result-badge result-badge--'+tone+'" role="status">'+pixelIcon(tone)+'<div><b>'+esc(label)+'</b>'+(detail?'<span>'+esc(detail)+'</span>':'')+'</div></div>';
 }
 function isReading(s){return Date.now()+s.offset<s.startsAt}
 function draw(s){
  const reading=isReading(s),settling=s.phase==='result'&&s.question?.type==='estimate'&&Date.now()+s.offset<s.revealedAt+1350;
- const signature=JSON.stringify([s.phase,s.i,s.participants,s.answered,s.selected,s.me,s.controls,s.pairing,reading,settling,s.banana,s.pact,s.game,s.keller,s.mitlaeufer,s.retry]);if(signature===drawKey)return;const draft=$('typed')?.elements.answer?.value, bananaDraft=$('banana-target')?.value,pactDraft=$('pact-target')?.value, previous=drawKey?JSON.parse(drawKey):[], focus=document.activeElement?.id, qrOpen=$('lobby-qr')?.open, activePanel=['score-panel','tips-panel','banana-panel','pact-panel'].find(id=>$(id)?.open);drawKey=signature;
+ const signature=JSON.stringify([s.phase,s.i,s.participants,s.answered,s.selected,s.me,s.controls,s.pairing,reading,settling,s.banana,s.pact,s.game,s.keller,s.mitlaeufer,s.retry,s.ladder]);if(signature===drawKey)return;const draft=$('typed')?.elements.answer?.value, bananaDraft=$('banana-target')?.value,pactDraft=$('pact-target')?.value, previous=drawKey?JSON.parse(drawKey):[], focus=document.activeElement?.id, qrOpen=$('lobby-qr')?.open, activePanel=['score-panel','tips-panel','banana-panel','pact-panel'].find(id=>$(id)?.open);drawKey=signature;
  const host=role==='host', screen=role==='screen'||(host&&s.controllerOnly), player=role==='player'||(host&&s.solo&&!s.controllerOnly), controls=s.controllerOnly?s.controls:host, timed=s.phase==='question';
  skin(player?'controller':'screen',s.phase);
  app.classList.toggle('result-round',s.phase==='result');$('sound').hidden=!screen;
@@ -252,12 +261,12 @@ function draw(s){
   if(screen&&!s.solo)view+='<div class="qr-tile">'+qr+'</div>';
   view+='</div>';
  }else if(s.phase==='end'){
-  if(s.solo){const points=s.participants[0]?.score||0, key='quizfunk-solo-record', prev=player?Number(localStorage.getItem(key)||0):0;if(player&&points>prev)localStorage.setItem(key,String(points));view+='<div class="k">Solo · Endstand</div><h1>'+points+' Punkte</h1>'+(player?'<p>Rekord auf diesem Handy: '+Math.max(points,prev)+' Punkte.</p>':'')+(controls&&s.show?button('rematch','Neue Solopartie'):'')+button('finish','Zur Startseite',true);}
+  if(s.solo){const points=s.participants[0]?.score||0, key=s.ladder?'quizfunk-ladder-record':'quizfunk-solo-record', prev=player?Number(localStorage.getItem(key)||0):0;if(player&&points>prev)localStorage.setItem(key,String(points));view+='<div class="k">'+(s.ladder?.won?'Solo · Ziel erreicht':s.ladder?'Solo-Leiter · Endstand':'Solo · Endstand')+'</div><h1>'+fmt.format(points)+' Punkte</h1>'+ladderStage(s)+(player?'<p>Rekord auf diesem Gerät: '+fmt.format(Math.max(points,prev))+' Punkte.</p>':'')+(controls&&(s.show||s.ladder)?button('rematch','Neue Solopartie'):'')+button('finish','Zur Startseite',true);}
   else view+='<div class="k">GAME OVER · ENDSTAND</div><h1>'+(s.participants.length?esc(s.participants[0].name)+(s.participants.filter(x=>x.score===s.participants[0].score).length>1?' & weitere teilen Platz 1!':' gewinnt!'):'Quiz beendet')+'</h1>'+(!player?podium(s.participants):'')+scores(s.participants)+(controls&&s.show?button('rematch','Revanche'):'')+button('finish','Zur Startseite',true);
  }else{
   const q=s.question, closed=s.phase==='result';
   const mine=player?s.participants.find(x=>x.name===s.me):null;
-  view='<div class="round-meta"><span>Frage '+(s.i+1)+' von '+s.total+'</span><b>'+esc(q.mode)+'</b>'+(mine?'<span>'+fmt.format(mine.score)+' Punkte</span>':'')+'</div><div class="round-content">';
+  view='<div class="round-meta"><span>Frage '+(s.i+1)+' von '+s.total+'</span><b>'+esc(q.mode)+'</b>'+(mine?'<span>'+fmt.format(mine.score)+' Punkte</span>':'')+'</div><div class="round-content">'+ladderStage(s);
   view+='<h2 class="question">'+esc(q.text)+'</h2>';
   if(s.retry?.active)view+='<p class="trio-notice retry-callout" role="status"><strong>Zweite Chance!</strong> Kein erster Tipp war richtig. Jetzt habt ihr 5 Sekunden für einen neuen Tipp. Richtig gibt +50 Punkte.</p>';
   if(!closed&&q.cue)view+='<p class="show-cue"><b>PIXEL</b> '+esc(q.cue)+'</p>';
@@ -287,11 +296,11 @@ function draw(s){
   const banana=bananaStage(s,player);
   view+=bananaNotice(s)+pactNotice(s,player)+kellerStage(s,player)+mitlaeuferStage(s,player);
   const extra=closed&&!settling;
-  view+='<div class="round-actions">'+(canAdvance?(closed?button('next',s.i+1===s.total?'Endstand zeigen':'Nächste Runde'):button('reveal','Jetzt auflösen',true)):'')+
-   (extra&&player?button('show-scores','Zwischenstand',true):'')+(extra&&q.type==='estimate'&&q.guesses.length?button('show-tips','Alle Tipps',true):'')+
+  view+='<div class="round-actions">'+(canAdvance?(closed?button('next',s.ladder?.failed||s.i+1===s.total?'Endstand zeigen':'Nächste Runde'):button('reveal','Jetzt auflösen',true)):'')+
+   (extra&&player&&!s.solo?button('show-scores','Zwischenstand',true):'')+(extra&&q.type==='estimate'&&q.guesses.length?button('show-tips','Alle Tipps',true):'')+
    (banana?button('show-banana',s.banana.targets.length?'🍌 Joker einsetzen':'🍌 Bananenschale',true):'')+pactLauncher(s,player)+'</div>';
   view+=pactPanel(s,player);
-  if(extra&&player)view+=panel('score-panel','Zwischenstand',scores(s.participants));
+  if(extra&&player&&!s.solo)view+=panel('score-panel','Zwischenstand',scores(s.participants));
   if(extra&&q.type==='estimate'&&q.guesses.length)view+=panel('tips-panel','Tipps im Schätzduell',estimateStage(q,false));
   if(banana)view+=panel('banana-panel','Bananenschale',banana);
   view+='</div>';

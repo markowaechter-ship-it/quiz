@@ -1,6 +1,6 @@
 'use strict';
 const {randomInt}=require('node:crypto');
-const show=require('./gameshow'),pact=require('./pakt'),retry=require('./zweite-chance');
+const show=require('./gameshow'),pact=require('./pakt'),retry=require('./zweite-chance'),ladder=require('./ladder');
 const rounds=[
  {type:'estimate',category:'Vögel & andere Tiere',text:'Wie viele Herzen hat ein Oktopus?',value:3,unit:'Herzen'},
  {type:'estimate',category:'Brett- & Denkspiele',text:'Wie viele Felder hat ein normales Schachbrett?',value:64,unit:'Felder'},
@@ -47,6 +47,7 @@ function close(r){
  const add=(id,n)=>{if(r.players.has(id))r.players.get(id).score+=n};
  const winners=type==='crowd'?leaders(tally(q,[...r.answers.values()])):[];
  r.phase='result';r.revealedAt=Date.now();
+ if(r.ladder){ladder.close(r,q);return;}
  for(const [id,answer] of r.answers){
   if(type==='estimate')add(id,Math.max(0,100-Math.round(100*Math.abs(answer-q.value)/Math.max(1,Math.abs(q.value)))));
   else if(type==='crowd'?winners.includes(answer):answer===q.correct)add(id,retry.points(r)??(q.finale?200:100));
@@ -63,7 +64,7 @@ function close(r){
 function question(r,p){
  const q=r.questions[r.i];if(!q||r.phase==='end')return null;
  const closed=r.phase==='result',type=q.type||'classic';
- const out={type,mode:q.finale?'Doppelt-Finale':modes[type],category:q.category,text:q.text,points:retry.points(r)??(q.finale?200:100)};
+ const out={type,mode:r.ladder?'Solo-Leiter':q.finale?'Doppelt-Finale':modes[type],category:q.category,text:q.text,points:r.ladder?ladder.steps[r.i]:retry.points(r)??(q.finale?200:100)};
  const answers=[...r.answers.values()];
  const counts=q.options?tally(q,answers):[], winners=type==='crowd'?leaders(counts):[];
  if(q.showBeat&&!r.retry){out.cue=q.showBeat;}

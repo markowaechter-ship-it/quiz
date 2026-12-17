@@ -117,7 +117,7 @@ function draw(s){
     const entries=q.options.map((text,id)=>({text,id,truth:q.correct===id,votes:q.counts?.[id]}));
     view+='<div class="grid answers '+(player?'player':'')+'">';
     entries.forEach((opt,i)=>{const inert=locked||opt.own, cl='choice'+(inert?' static':'')+(closed&&opt.truth?' good':'')+(s.selected===opt.id?' picked':'');
-      view+='<button class="'+cl+'" id="a'+opt.id+'"'+(inert?' disabled':'')+'><strong>'+String.fromCharCode(65+i)+'</strong><span>'+(player&&s.controllerOnly&&!closed?'Antwort '+String.fromCharCode(65+i):esc(opt.text))+(closed?(opt.truth?' ✓':'')+' · '+opt.votes:'')+'</span></button>';});
+      view+='<button class="'+cl+'" id="a'+opt.id+'"'+(inert?' disabled':'')+'><strong>'+String.fromCharCode(65+i)+'</strong><span>'+esc(opt.text)+(closed?(opt.truth?' ✓':'')+' · '+opt.votes:'')+'</span></button>';});
     view+='</div>';
   }
   view+='<p>'+s.answered+' von '+s.participants.length+' Eingaben'+(player&&s.selected!==undefined?' · Deine Eingabe ist gespeichert.':'')+'</p>';

@@ -155,3 +155,13 @@ body:is([data-view=home],[data-phase=setup],[data-phase=join],[data-phase=lobby]
 }
 .round-content .grid.answers .choice{font-size:clamp(1.05rem,3.4vh,2.4rem)}
 body>main>.cabinet{flex:1 1 auto}
+
+/* ---------- Tap feedback: squeeze on press, spring back on release ---------- */
+:is(button,[role=button],.choice,.pad,summary){transition:transform .09s ease-out,filter .09s ease-out}
+:is(button,[role=button],.choice,.pad,summary).is-pressed{transform:scale(.92)!important;filter:brightness(1.18)}
+:is(button,[role=button],.choice,.pad,summary).is-sprung{animation:tap-spring .42s cubic-bezier(.3,1.9,.45,1)}
+@keyframes tap-spring{0%{transform:scale(.92)}45%{transform:scale(1.06)}72%{transform:scale(.985)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){
+ :is(button,[role=button],.choice,.pad,summary).is-pressed{transform:none!important;filter:brightness(1.3)}
+ :is(button,[role=button],.choice,.pad,summary).is-sprung{animation:none}
+}

@@ -144,5 +144,32 @@
     });
   }
 
+  // Tap feedback: every button squeezes in while pressed and springs back
+  // on release. Pressing is a class, so it also works for keyboard presses.
+  function tapFeedback() {
+    const target = e => e.target?.closest?.('button,[role=button],.choice,.pad,summary');
+    const release = el => {
+      if (!el || !el.classList.contains('is-pressed')) return;
+      el.classList.remove('is-pressed', 'is-sprung');
+      void el.offsetWidth;
+      el.classList.add('is-sprung');
+      setTimeout(() => el.classList.remove('is-sprung'), 420);
+    };
+    let held = null;
+    document.addEventListener('pointerdown', e => {
+      const el = target(e); if (!el || el.disabled) return;
+      held = el; el.classList.remove('is-sprung'); el.classList.add('is-pressed');
+    }, { passive: true });
+    const up = () => { release(held); held = null; };
+    document.addEventListener('pointerup', up, { passive: true });
+    document.addEventListener('pointercancel', up, { passive: true });
+    document.addEventListener('keydown', e => {
+      if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
+      const el = target(e); if (el && !el.disabled) el.classList.add('is-pressed');
+    });
+    document.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') release(target(e)); });
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) tapFeedback();
+
   window.PixelShow = Object.freeze({ intro, closeIntro, flash, vibrate, confetti, coins, callout, rows, settle });
 })();

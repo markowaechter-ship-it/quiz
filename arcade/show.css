@@ -228,3 +228,60 @@ h2.question.flip{transform:rotate(180deg);transition:transform .6s}
 .who{display:inline-grid;line-height:1.15}
 .nick{font-size:.72em;color:#ffd447;opacity:.9;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.event-banner{animation:none}h2.question.flip{transition:none}}
+
+/* ---------- Phone polish ---------- */
+/* Room for the reaction dock so it never covers buttons. */
+@media(max-width:760px){body.has-react-bar>main{padding-bottom:calc(4.6rem + env(safe-area-inset-bottom))!important}}
+
+/* The chosen answer stands out while waiting; the others step back. */
+body[data-phase=question] .grid.answers .choice.picked{border-color:#ffd447;background:linear-gradient(#6a4f12,#3d2b0a);box-shadow:0 0 0 3px #ffd447,0 0 18px rgba(255,212,71,.55)}
+body[data-phase=question] .grid.answers .choice.picked strong{background:#ffd447;color:#2b1a00}
+body[data-phase=question] .grid.answers.player:has(.picked) .choice:not(.picked){opacity:.45;filter:saturate(.6)}
+
+@media(max-width:540px){
+ /* Header: small logo, icon buttons, nothing wraps. */
+ body>header{grid-template-columns:auto 1fr!important;align-items:center;gap:.5rem!important;padding:max(.45rem,env(safe-area-inset-top)) 0 .35rem!important;min-height:0!important}
+ body>header .brand{height:2.7rem!important}
+ body>header .brand img{height:100%;width:auto}
+ header nav{flex-wrap:nowrap!important;gap:.3rem!important}
+ header nav button{min-height:42px!important;min-width:42px;padding:.2rem .55rem!important;font-size:14px!important;border-radius:9px!important}
+ #sound .label{display:none}
+ #sound,#viewmode{font-size:18px!important}
+
+ /* Less nested frame, more room for content. */
+ .cabinet>.pane{margin:6px!important;padding-inline:12px!important}
+
+ /* Home: centred, big thumb-sized buttons. */
+ .quick-home{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;text-align:center!important;padding:1rem .25rem!important}
+ .quick-home .eyebrow{margin-bottom:.6rem}
+ .quick-home h1{text-align:center;margin-bottom:1.6rem!important}
+ .quick-home .start-actions{display:grid!important;grid-template-columns:1fr!important;gap:.8rem!important;width:100%}
+ .quick-home .start-tile{justify-items:stretch;text-align:center}
+ .quick-home .start-tile button{width:100%!important;min-height:3.7rem!important;font-size:1.05rem!important;text-align:center!important;justify-content:center}
+ .quick-home .start-tile button#solo-mix{min-height:2.6rem!important;font-size:.95rem!important}
+
+ /* Forms start at the top, fields and buttons full width. */
+ .entry-panel{margin-top:0!important;align-self:stretch}
+ .cabinet>.pane:has(.entry-panel){justify-content:flex-start!important}
+ .entry-panel :is(input,select,button[type=submit]){width:100%;min-height:3.2rem;font-size:16px}
+
+ /* Lobby: full-width buttons, view choice as two equal halves. */
+ .view-choice .row{display:grid!important;grid-template-columns:1fr 1fr;gap:.5rem}
+ .view-choice .row button{width:100%;min-height:3.2rem;padding-inline:.4rem;font-size:.92rem}
+ .view-choice button[aria-pressed=true]{box-shadow:0 0 0 3px #ffd447}
+
+ /* Round: actions as a full-width stack, primary first. */
+ .round-actions{display:grid!important;grid-template-columns:1fr 1fr;gap:.5rem}
+ .round-actions>button{width:100%;min-height:3.1rem;margin:0}
+ .round-actions>button:not(.secondary){grid-column:1/-1;order:-1;min-height:3.5rem}
+ .round-actions>button:only-child{grid-column:1/-1}
+
+ /* Answers: comfortable, readable, no tiny letters. */
+ .grid.answers .choice{min-height:clamp(3.9rem,9.5vh,5.6rem)!important;padding:.65rem .8rem!important;font-size:1.06rem!important}
+ .grid.answers .choice strong{min-width:1.9rem;min-height:1.9rem}
+ h2.question{font-size:clamp(1.15rem,5.4vw,1.5rem)!important;line-height:1.3}
+
+ /* Reaction bar becomes a slim dock along the bottom edge. */
+ .react-bar{left:0;right:0;width:auto;max-width:none;transform:none;bottom:0;justify-content:space-around;border-width:3px 0 0;border-radius:0;padding:.35rem .5rem calc(.35rem + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.5)}
+ .react-bar button{width:3.1rem;height:3.1rem}
+}

@@ -1,0 +1,138 @@
+/* Pixel-Quiz show layer: intros, host, reveal sequence, remote pad.
+   Loaded after theme.css, so equal selectors here win. */
+
+/* ---------- Answer colours (same on TV, phone and remote pad) ---------- */
+.choice.opt-0 strong,.pad.opt-0{--opt:#ff5d7a;--opt-dark:#8d1f3c}
+.choice.opt-1 strong,.pad.opt-1{--opt:#4fb8ff;--opt-dark:#1c4f8e}
+.choice.opt-2 strong,.pad.opt-2{--opt:#ffd35a;--opt-dark:#8a6312}
+.choice.opt-3 strong,.pad.opt-3{--opt:#5fe08f;--opt-dark:#1e6b43}
+.choice[class*=opt-] strong{background:var(--opt);border-color:#fff;color:#1b1030;text-shadow:none;box-shadow:0 0 0 3px var(--opt-dark)}
+
+/* ---------- Pixel the host ---------- */
+.pixel-host{display:flex;align-items:flex-end;gap:.55rem;margin:.45rem 0 .6rem;min-height:3.2rem}
+.pixel-host svg{flex:0 0 auto;width:3.1rem;height:3.1rem;image-rendering:pixelated;filter:drop-shadow(0 0 8px #50e7ff88)}
+.pixel-host .bubble{position:relative;margin:0;max-width:none;padding:.45rem .7rem;background:#fffaff;color:#1d1236;border-radius:.6rem;line-height:1.15;font-size:clamp(17px,1.25vw,26px);box-shadow:3px 3px 0 #6b4fb0;text-shadow:none}
+.pixel-host .bubble::before{content:"";position:absolute;left:-.45rem;bottom:.6rem;border:.3rem solid transparent;border-right:.45rem solid #fffaff;border-left:0}
+.pixel-host .bubble b{color:#7a3fc8;margin-right:.3em}
+body[data-view=screen] .pixel-host svg{width:4.6rem;height:4.6rem}
+body[data-view=screen] .pixel-host .bubble{font-size:clamp(20px,1.6vw,34px)}
+@media(prefers-reduced-motion:no-preference){
+ .pixel-host svg{animation:host-bob 2.4s ease-in-out infinite}
+ .pixel-host.talking .mouth{animation:host-talk .26s steps(1) 10}
+ .pixel-host.happy svg{animation:host-jump .5s ease-out 3}
+ .pixel-host.sad svg{animation:host-droop 1.2s ease-out both}
+ .pixel-host .bubble{animation:bubble-pop .35s var(--bubble-delay,0ms) cubic-bezier(.2,1.6,.4,1) both}
+}
+@keyframes host-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes host-talk{0%{opacity:1}50%{opacity:0}}
+@keyframes host-jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-12px)}}
+@keyframes host-droop{to{transform:translateY(3px) rotate(-6deg)}}
+@keyframes bubble-pop{from{opacity:0;transform:scale(.6) translateX(-12px)}to{opacity:1;transform:none}}
+
+/* ---------- Avatars come alive ---------- */
+@media(prefers-reduced-motion:no-preference){
+ .pixel-avatar{animation:avatar-idle 2.8s ease-in-out infinite}
+ .pill:nth-child(2n) .pixel-avatar,.score li:nth-child(2n) .pixel-avatar{animation-delay:-1.2s}
+ .pill:nth-child(3n) .pixel-avatar,.score li:nth-child(3n) .pixel-avatar{animation-delay:-.6s}
+ .me-avatar.mood-good .pixel-avatar{animation:avatar-cheer .45s ease-out 4}
+ .me-avatar.mood-bad .pixel-avatar{animation:avatar-fall .7s ease-in both}
+}
+@keyframes avatar-idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes avatar-cheer{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-9px) scale(1.12)}}
+@keyframes avatar-fall{40%{transform:rotate(-20deg)}100%{transform:rotate(-90deg) translateX(4px);opacity:.6}}
+.crown{display:inline-block;margin-right:.15em;filter:drop-shadow(0 0 6px #ffdc76)}
+.score li{transition:background .3s}
+
+/* ---------- Phase intro card ---------- */
+.show-intro{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(circle,#2b1559ee 0,#0c0619f2 70%);cursor:pointer;padding:1rem}
+.show-intro-card{text-align:center;display:grid;justify-items:center;gap:.35rem;max-width:34rem}
+.show-intro-icon{font-size:clamp(64px,14vw,150px);line-height:1;filter:drop-shadow(0 0 22px #ffdc76aa)}
+.show-intro-kicker{margin:0;color:#a2efff;letter-spacing:.18em;text-transform:uppercase;font-size:clamp(18px,2.2vw,34px)}
+.show-intro-title{margin:0;max-width:none;font:400 clamp(26px,5.2vw,72px)/1.2 PressStart,VT323,monospace;color:#ffdc76;text-shadow:3px 4px #a23b7c,0 0 24px #ff58bc88}
+.show-intro-rule{margin:.6rem 0 0;max-width:24ch;color:#fff;font-size:clamp(22px,2.4vw,40px);line-height:1.15;background:#ffffff14;border:2px solid #ffffff33;border-radius:.6rem;padding:.4rem .8rem}
+.show-intro.leaving{opacity:0;transition:opacity .25s}
+@media(prefers-reduced-motion:no-preference){
+ .show-intro{animation:intro-fade .2s ease-out both}
+ .show-intro-icon{animation:intro-icon .7s cubic-bezier(.2,1.7,.4,1) both}
+ .show-intro-title{animation:intro-slam .45s .12s cubic-bezier(.2,1.4,.4,1) both}
+ .show-intro-kicker{animation:intro-fade .3s .05s both}
+ .show-intro-rule{animation:intro-fade .4s .45s both}
+}
+@keyframes intro-fade{from{opacity:0}}
+@keyframes intro-icon{from{transform:scale(0) rotate(-25deg)}}
+@keyframes intro-slam{from{transform:scale(2.2);opacity:0}}
+
+/* ---------- Flash, confetti, coins, callouts ---------- */
+.show-flash{position:fixed;inset:0;z-index:40;pointer-events:none;animation:flash .65s ease-out both}
+.show-flash--good{background:radial-gradient(circle,#5fe08f66,#5fe08f22 70%)}
+.show-flash--bad{background:radial-gradient(circle,#ff5d7a55,#ff5d7a1c 70%)}
+.show-flash--gold{background:radial-gradient(circle,#ffdc7677,#ffdc7622 70%)}
+@keyframes flash{from{opacity:1}to{opacity:0}}
+.show-confetti{position:fixed;inset:0;z-index:45;pointer-events:none;overflow:hidden}
+.show-confetti i{position:absolute;top:-20px;animation:confetti-fall linear both}
+@keyframes confetti-fall{to{transform:translate(var(--drift),110vh) rotate(var(--spin))}}
+.show-coin{position:fixed;z-index:46;width:26px;height:26px;pointer-events:none;image-rendering:pixelated}
+.show-callout{position:fixed;left:50%;top:clamp(70px,12vh,140px);z-index:47;transform:translateX(-50%);padding:.5rem 1.1rem;background:linear-gradient(#ffe7a0,#ffb84d);color:#3a1b00;border:3px solid #fff;border-radius:.7rem;box-shadow:0 0 0 3px #a2531c,0 8px 24px #0008;font-size:clamp(22px,2.4vw,42px);white-space:nowrap;max-width:calc(100vw - 1.5rem);overflow:hidden;text-overflow:ellipsis}
+.show-callout.leaving{opacity:0;transition:opacity .3s}
+@media(prefers-reduced-motion:no-preference){.show-callout{animation:callout-in .45s cubic-bezier(.2,1.6,.4,1) both}}
+@keyframes callout-in{from{transform:translate(-50%,-40px) scale(.7);opacity:0}}
+
+/* ---------- Reveal sequence (time-synced, survives redraws) ----------
+   --t is the negative time since the reveal; each step adds its own offset. */
+@media(prefers-reduced-motion:no-preference){
+ #app.reveal-seq .grid.answers{animation:drumroll .9s var(--t,0ms) both}
+ #app.reveal-seq .grid.answers .choice:not(.good){animation:fade-wrong .35s calc(var(--t,0ms) + 900ms + var(--k,0) * 160ms) both}
+ #app.reveal-seq .grid.answers .choice.good{animation:glow-right 1s calc(var(--t,0ms) + 1500ms) both}
+ #app.reveal-seq .result-badge{animation:badge-slam .45s calc(var(--t,0ms) + 1500ms) cubic-bezier(.2,1.5,.4,1) both}
+ #app.reveal-seq .answer-badge{animation:intro-fade .3s calc(var(--t,0ms) + 1500ms) both}
+ #app.reveal-seq .pixel-host{--bubble-delay:calc(var(--t,0ms) + 1900ms)}
+ #app.reveal-seq .pixel-host svg{animation-delay:calc(var(--t,0ms) + 1900ms)}
+}
+@keyframes drumroll{0%,100%{transform:none}10%,30%,50%,70%,90%{transform:translateX(-2px)}20%,40%,60%,80%{transform:translateX(2px)}}
+@keyframes fade-wrong{to{opacity:.42;filter:grayscale(.6)}}
+@keyframes glow-right{0%{transform:scale(1)}30%{transform:scale(1.06);filter:brightness(1.5)}100%{transform:scale(1);filter:none}}
+@keyframes badge-slam{from{opacity:0;transform:scale(1.8)}to{opacity:1;transform:none}}
+
+/* ---------- Phase change ---------- */
+@media(prefers-reduced-motion:no-preference){#app.enter{animation:phase-in .35s ease-out}}
+@keyframes phase-in{from{opacity:0;transform:translateY(10px)}}
+
+/* ---------- Where am I looking? (lobby + header) ---------- */
+.view-choice{margin:.9rem 0 .2rem}
+.view-choice p{margin:0 0 .4rem}
+.view-choice .row{gap:.5rem}
+.view-choice button[aria-pressed=true]{background:linear-gradient(#ffe7a0,#ffb84d);color:#3a1b00;border-color:#fff}
+#viewmode{min-width:2.7rem;padding-inline:.5rem;font-size:1.15em}
+
+/* ---------- Remote pad: phone as controller ---------- */
+.pad-grid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin:.8rem 0}
+.pad{min-height:clamp(7.5rem,24vh,12rem);display:grid;place-items:center;align-content:center;gap:.1rem;background:linear-gradient(var(--opt),var(--opt-dark));color:#1b1030;border:4px solid #fff;border-radius:1rem;box-shadow:0 6px 0 var(--opt-dark),0 0 0 3px #1b1030;font-size:clamp(46px,14vw,80px);line-height:1;text-shadow:none;padding:0}
+.pad .shape{font-size:.42em;opacity:.75}
+.pad:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 var(--opt-dark),0 0 0 3px #1b1030}
+.pad.picked{outline:5px solid #fff;outline-offset:3px}
+.pad:disabled:not(.picked){filter:grayscale(.7) brightness(.55)}
+.pad.retry-used{filter:grayscale(1) brightness(.4)}
+.remote-hint{text-align:center;color:#e0d6ed;margin:.3rem 0}
+.remote-result .result-badge{transform:scale(1.15);margin:1.2rem 0}
+
+/* ---------- TV stage: use the whole screen during a round ---------- */
+body[data-view=screen]:is([data-phase=question],[data-phase=result]) .mast{visibility:hidden;height:0;overflow:hidden}
+body[data-view=screen]:is([data-phase=question],[data-phase=result]) .question{font-size:clamp(28px,5.2vh,72px);min-height:2.6em}
+body[data-view=screen]:is([data-phase=question],[data-phase=result]) .choice{font-size:clamp(22px,4.1vh,58px);min-height:2.3em}
+body[data-view=screen]:is([data-phase=question],[data-phase=result]) .round-meta{font-size:clamp(18px,2.6vh,34px)}
+body[data-view=screen]:is([data-phase=question],[data-phase=result]) .clockline strong{font-size:clamp(26px,4.4vh,60px)}
+body[data-view=screen]:is([data-phase=question],[data-phase=result]) .score li{font-size:clamp(18px,3vh,40px)}
+
+/* ---------- Code-drawn pixel animations (arcade/sprites.js) ---------- */
+canvas[data-scene],.show-intro-sprite,.sprite-overlay canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+.show-intro-sprite{width:clamp(150px,30vmin,300px);height:auto;filter:drop-shadow(0 0 16px #ffdc7666)}
+@media(prefers-reduced-motion:no-preference){.show-intro-sprite{animation:intro-icon .6s cubic-bezier(.2,1.7,.4,1) both}}
+.clockline:has(.fuse) .watch,.clockline:has(.fuse) .track{display:none}
+.clockline .fuse{width:min(72%,28em);height:auto}
+.sprite-strip{display:block;width:100%;height:auto;margin:.6rem 0}
+.sprite-strip.tall{max-width:40rem;margin:0 auto .4rem}
+.sprite-overlay{position:fixed;left:50%;bottom:clamp(12px,6vh,60px);z-index:48;transform:translateX(-50%);pointer-events:none;padding:.4rem .6rem;background:#120024cc;border:3px solid #a98bff;border-radius:.8rem;box-shadow:0 8px 24px #0009}
+.sprite-overlay.anchored{bottom:auto;background:none;border:0;box-shadow:none;padding:0}
+.sprite-overlay canvas{display:block;height:auto}
+.sprite-overlay.leaving{opacity:0;transition:opacity .25s}
+@media(prefers-reduced-motion:no-preference){.sprite-overlay:not(.anchored){animation:callout-in .35s cubic-bezier(.2,1.6,.4,1) both}}

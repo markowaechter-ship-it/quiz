@@ -7,7 +7,7 @@ async function api(path,b,status=200){const r=await fetch(url+'/api/'+path,{meth
 (async()=>{try{
  await ready;
  assert.deepEqual(await (await fetch(url+'/healthz')).json(),{ok:true});
- const js=await fetch(url+'/arcade/pixel-audio.js');assert.match(js.headers.get('content-type'),/javascript/);assert.match(await js.text(),/PixelAudio/);
+ const js=await fetch(url+'/arcade/pixel-audio.js');assert.match(js.headers.get('content-type'),/javascript/);assert.match(await js.text(),/PixelAudio/);const show=await fetch(url+'/arcade/show.js');assert.match(show.headers.get('content-type'),/javascript/);assert.match(await show.text(),/PixelShow/);assert.match(await (await fetch(url+'/arcade/sprites.js')).text(),/PixelSprites/);assert.equal((await fetch(url+'/arcade/show.css')).status,200);
  const qa={text:'Zwei plus zwei?',options:['Vier','Drei','Fünf','Sechs'],correct:0};
  const h=await api('create',{controllerOnly:true,remote:true,name:'Nina',questions:[qa]});
  assert.deepEqual(h.addresses,['https://pixel-test.onrender.com']);

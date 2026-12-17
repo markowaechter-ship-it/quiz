@@ -67,7 +67,7 @@ const server=http.createServer(async(req,res)=>{
   return send(200,svg,'image/svg+xml; charset=utf-8');
  }
  if(req.method==='GET'&&path==='/healthz')return send(200,{ok:true});
- if(req.method==='GET'&&path==='/arcade/pixel-audio.js')return send(200,fs.readFileSync(__dirname+path),'text/javascript; charset=utf-8');
+ if(req.method==='GET'&&(path==='/arcade/pixel-audio.js'||path==='/arcade/show.js'||path==='/arcade/sprites.js'))return send(200,fs.readFileSync(__dirname+path),'text/javascript; charset=utf-8');
  if(req.method==='GET'&&path==='/api/config')return send(200,{protectedHost:Boolean(hostPassword)});
  if(req.method==='GET'&&path==='/api/demo')return send(200,demo);
  if(req.method==='GET'&&path==='/api/qr'){

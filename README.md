@@ -31,11 +31,22 @@ In einer Mehrspielerpartie kannst du auf dem Handy einmal jemanden zu einem Pakt
 - **Mitläufer-Alarm:** Einmal pro Mehrspielerpartie kannst du vor deiner Antwort die bisherigen anonymen Stimmen einer Wissensfrage sehen. Der Stand bleibt für alle anderen verborgen.
 - **Zweite Chance:** Hat in einer normalen Wissensfrage mindestens eine Person getippt, aber niemand richtig, läuft eine zweite Tippzeit von fünf Sekunden. Jede Person kann neu tippen, aber nicht ihre alte Antwort wiederholen. Die richtige Antwort gibt 50 Punkte. Banane und Notfall-Pakt werden weiterhin nach den ersten Tipps gewertet. Die Regel gilt auch solo; das Doppelt-Finale bleibt unverändert.
 
+## Show-Modus und Ansicht
+
+Jede Frage startet mit einer kurzen Titelkarte, Regeln erscheinen nur beim ersten Mal pro Gerät. Die Auflösung läuft als kleine Show: Trommelwirbel, falsche Antworten verblassen, die richtige leuchtet auf, dann Konfetti, Münzen und Überhol-Meldungen. Pixel moderiert als animierte Figur.
+
+In der Lobby wählt jede Person «Wo schaust du hin?»:
+
+- **📱 Aufs Handy** (Standard): Das Handy zeigt Frage, Antworten und die ganze Show. Richtig für alle, die nicht vor dem grossen Bildschirm sitzen.
+- **📺 Auf den Bildschirm**: Das Handy wird zur Fernbedienung mit vier grossen Farbfeldern; Frage und Show laufen auf dem Spielschirm.
+
+Umschalten geht jederzeit über das 📱/📺-Symbol oben. Für Runden per Videocall teilt die Spielleitung den Spielschirm (`/?screen=…`) im Call, alle anderen nutzen das Handy als Fernbedienung.
+
 ## Wiedereinstieg und Ton
 
 Bei einem kurzen Verbindungsunterbruch versucht Pixel-Quiz den aktuellen Raum automatisch wieder zu laden. Nach dem Schliessen eines Tabs kann dieselbe Browser-Installation die zuletzt gespielte Runde wieder öffnen, solange der Raum noch läuft. Räume bleiben nicht über einen Serverneustart hinweg erhalten.
 
-«Ton an» aktiviert Pixels Stimme und Arcade-Töne pro Gerät. Die Stimme nutzt eine lokal installierte deutsche Stimme. Ist keine da, bleiben die Original-Töne und alle Hinweise weiterhin als Text sichtbar.
+«Ton an» aktiviert Pixels Stimme, Arcade-Töne und Musik pro Gerät. Musik spielt nur auf dem Spielschirm und auf Handys in der Ansicht «Aufs Handy». Auf Handys vibriert es beim Einloggen der Antwort und bei der Auflösung. Die Stimme nutzt eine lokal installierte deutsche Stimme. Ist keine da, bleiben die Original-Töne und alle Hinweise weiterhin als Text sichtbar.
 
 ## Gratis-Testhosting über Render
 

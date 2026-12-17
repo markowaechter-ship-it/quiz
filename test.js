@@ -1,0 +1,38 @@
+'use strict';
+const assert=require('node:assert/strict'), {spawn}=require('node:child_process');
+const port=18787, origin='http://127.0.0.1:'+port;
+const password='Test-sehr-lang-123';
+const child=spawn(process.execPath,[__dirname+'/server.js'],{env:{...process.env,PORT:String(port),PUBLIC_ORIGIN:'https://quiz.example.com',HOST_PASSWORD:password},stdio:['ignore','pipe','inherit']});
+const ready=new Promise((resolve,reject)=>{child.stdout.once('data',resolve);child.once('exit',c=>reject(new Error('Server beendet: '+c)))});
+async function api(route,data,status=200){
+ const r=await fetch(origin+'/api/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ const j=await r.json();assert.equal(r.status,status,JSON.stringify(j));return j;
+}
+(async()=>{
+ try {
+  await ready;assert.match(await (await fetch(origin)).text(),/QUIZFUNK/);
+  assert.equal((await (await fetch(origin+'/api/config')).json()).protectedHost,true);
+  await api('create',{},403);
+  const q=await (await fetch(origin+'/api/demo')).json();assert.equal(q.length,10);
+  const host=await api('create',{questions:q.slice(0,2),duration:20,password});
+  assert.deepEqual(host.addresses,['https://quiz.example.com']);
+  const {code}=host;
+  const a=await api('join',{code,name:'Mond'}), b=await api('join',{code,name:'Sonne'});
+  await api('join',{code,name:'mond'},409);
+  await api('control',{...a,action:'next'},403);
+  await api('control',{...host,action:'next'});
+  const s=await api('state',{code});assert.equal(s.phase,'question');assert.equal(s.question.correct,undefined);
+  await api('answer',{...a,i:0,answer:q[0].correct});
+  await api('answer',{...a,i:0,answer:q[0].correct},409);
+  await api('answer',{...b,i:0,answer:(q[0].correct+1)%4});
+  assert.equal((await api('state',{...a})).selected,q[0].correct);
+  assert.equal((await api('state',{code})).selected,undefined);
+  const r=await api('control',{...host,action:'reveal'});assert.equal(r.phase,'result');assert.equal(r.question.correct,q[0].correct);assert.equal(r.participants[0].score,100);
+  await api('control',{...host,action:'next'});
+  await api('answer',{...b,i:0,answer:0},409);
+  await api('answer',{...b,i:1,answer:q[1].correct});
+  await api('control',{...host,action:'reveal'});
+  const end=await api('control',{...host,action:'next'});assert.equal(end.phase,'end');assert.deepEqual(end.participants.map(p=>p.score),[100,100]);
+  console.log('OK: Moderation getrennt, zwei Teilnehmende, Antwortschutz, Auflösung, Rangliste und Online-Teilnahmelink.');
+ }finally{child.kill()}
+})().catch(e=>{console.error(e);process.exitCode=1});

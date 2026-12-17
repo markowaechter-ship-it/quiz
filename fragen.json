@@ -1,0 +1,12 @@
+[
+ {"category":"Schweiz","text":"Welcher Schweizer See liegt vollständig in der Schweiz und ist unter diesen der grösste?","options":["Genfersee","Vierwaldstättersee","Neuenburgersee","Bodensee"],"correct":2},
+ {"category":"Wissenschaft","text":"Welches chemische Element hat das Symbol Fe?","options":["Eisen","Fluor","Francium","Kupfer"],"correct":0},
+ {"category":"Musik","text":"Welche Band veröffentlichte «Bohemian Rhapsody»?","options":["ABBA","The Beatles","Fleetwood Mac","Queen"],"correct":3},
+ {"category":"Geografie","text":"Welche Stadt ist die Hauptstadt von Australien?","options":["Sydney","Canberra","Melbourne","Perth"],"correct":1},
+ {"category":"Sport","text":"Wie viele Ringe hat das olympische Symbol?","options":["Vier","Sechs","Fünf","Sieben"],"correct":2},
+ {"category":"Natur","text":"Welches dieser Tiere ist ein Säugetier?","options":["Walhai","Delfin","Pinguin","Krokodil"],"correct":1},
+ {"category":"Film","text":"Wie heisst der Cowboy aus «Toy Story»?","options":["Buzz","Rex","Andy","Woody"],"correct":3},
+ {"category":"Weltraum","text":"Welcher Planet ist der Sonne am nächsten?","options":["Merkur","Venus","Mars","Jupiter"],"correct":0},
+ {"category":"Essen","text":"Aus welchem Land stammt die Speise Bibimbap?","options":["Vietnam","Japan","Korea","Thailand"],"correct":2},
+ {"category":"Sprache","text":"Welche Sprache ist neben Niederländisch und Französisch eine Amtssprache Belgiens?","options":["Deutsch","Englisch","Italienisch","Luxemburgisch"],"correct":0}
+]

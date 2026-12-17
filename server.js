@@ -1,0 +1,89 @@
+'use strict';
+const http=require('node:http'), fs=require('node:fs'), os=require('node:os'), crypto=require('node:crypto');
+const html=fs.readFileSync(__dirname+'/quiz.html'), demo=require('./fragen.json'), rooms=new Map();
+const token=()=>crypto.randomBytes(24).toString('hex');
+const ips=()=>{try{return Object.values(os.networkInterfaces()).flat().filter(x=>x.family==='IPv4'&&!x.internal).map(x=>x.address)}catch{return []}};
+const port=Number(process.env.PORT||8787), ttl=6*3600e3;
+const publicOrigin=process.env.PUBLIC_ORIGIN?new URL(process.env.PUBLIC_ORIGIN).origin:'';
+const hostPassword=process.env.HOST_PASSWORD||'';
+if(publicOrigin && (!publicOrigin.startsWith('https://') || hostPassword.length<12)) throw Error('Online: PUBLIC_ORIGIN muss https verwenden und HOST_PASSWORD mindestens 12 Zeichen haben.');
+const safeEqual=(a,b)=>crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(),crypto.createHash('sha256').update(b).digest());
+const blocked=new Map();
+function allow(req,kind,max){
+ const now=Date.now(), addr=process.env.TRUST_PROXY==='1' ? (String(req.headers['x-forwarded-for']||'').split(',').at(-1).trim()||req.socket.remoteAddress) : req.socket.remoteAddress;
+ if(blocked.size>=3000)for(const [k,v] of blocked)if(v.until<=now)blocked.delete(k);
+ const k=kind+':'+addr; let slot=blocked.get(k);
+ if(!slot||slot.until<=now){if(!slot&&blocked.size>=6000)error(429,'Bitte später erneut versuchen.');slot={count:0,until:now+60e3};blocked.set(k,slot);}
+ if(++slot.count>max)error(429,'Bitte eine Minute warten und erneut versuchen.');
+}
+function error(s,m){throw Object.assign(Error(m),{status:s})}
+function summary(r,p){
+ const q=r.questions[r.i], closed=r.phase==='result';
+ return {code:r.code,publicOrigin,phase:r.phase,i:r.i,total:r.questions.length, deadline:r.deadline,now:Date.now(),answered:r.answers.size,
+ participants:[...r.players.values()].map(x=>({name:x.name,score:x.score})).sort((a,b)=>b.score-a.score),
+ me:p?.name, selected:p ? r.answers.get(p.id) : undefined,
+ question:q&&r.phase!=='end'?{category:q.category,text:q.text,options:q.options,...(closed?{correct:q.correct,counts:q.options.map((_,i)=>[...r.answers.values()].filter(a=>a===i).length)}:{})}:null};
+}
+function advance(r){ if(r.phase==='question'&&Date.now()>=r.deadline) reveal(r) }
+function reveal(r){r.phase='result';const q=r.questions[r.i];for(const [id,answer] of r.answers)if(answer===q.correct)r.players.get(id).score+=100;}
+function checkQuestions(q){
+ if(!Array.isArray(q)||!q.length||q.length>40)error(400,'Bitte 1 bis 40 Fragen eingeben.');
+ return q.map(x=>{
+ if(!x||typeof x.text!=='string'||!x.text.trim()||x.text.length>240||!Array.isArray(x.options)||x.options.length!==4||x.options.some(a=>typeof a!=='string'||!a.trim()||a.length>100)||!Number.isInteger(x.correct)||x.correct<0||x.correct>3)error(400,'Jede Frage braucht einen Fragetext, vier Antworten und eine richtige Antwort.');
+ return {text:x.text.trim(),category:String(x.category||'Allgemeinwissen').slice(0,35),options:x.options.map(a=>a.trim()),correct:x.correct};
+ });
+}
+async function body(req){let chunks=[],size=0;for await(const c of req){size+=c.length;if(size>65536)error(413,'Das Quiz ist zu gross.');chunks.push(c)}try{return JSON.parse(Buffer.concat(chunks).toString()||'{}')??{}}catch{error(400,'Ungültige Eingabe.');}}
+const server=http.createServer(async(req,res)=>{
+ const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"};
+ function send(status,data,type='application/json; charset=utf-8'){res.writeHead(status,{...headers,'Content-Type':type});res.end(type.startsWith('application/json')?JSON.stringify(data):data)}
+ try{
+ const u=new URL(req.url,'http://localhost'), path=u.pathname;
+ if(req.method==='GET'&&path==='/')return send(200,html,'text/html; charset=utf-8');
+ if(req.method==='GET'&&path==='/api/config')return send(200,{protectedHost:Boolean(hostPassword)});
+ if(req.method==='GET'&&path==='/api/demo')return send(200,demo);
+ if(req.method!=='POST'||!path.startsWith('/api/'))error(404,'Nicht gefunden.');
+ if(!(req.headers['content-type']||'').startsWith('application/json'))error(415,'Ungültige Eingabe.');
+ const b=await body(req), now=Date.now();
+ if(path==='/api/create'){
+  allow(req,'create',12);
+  if(hostPassword&&!safeEqual(String(b.password||''),hostPassword))error(403,'Das Moderationspasswort stimmt nicht.');
+  for(const [key,r] of rooms)if(now-r.created>ttl)rooms.delete(key);
+  if(rooms.size>=50)error(429,'Zu viele laufende Räume.');
+  let code;do{code=String(crypto.randomInt(100000,1000000))}while(rooms.has(code));
+  const t=token(),questions=checkQuestions(b.questions??demo);
+  rooms.set(code,{code,t,created:now,phase:'lobby',i:-1,questions,duration:Math.max(8,Math.min(90,Number(b.duration)||20))*1000,deadline:0,players:new Map(),answers:new Map()});
+  return send(200,{code,key:t,addresses:publicOrigin?[publicOrigin]:ips().map(ip=>'http://'+ip+':'+port)});
+ }
+ const r=rooms.get(String(b.code||''));
+ if(!r||now-r.created>ttl)error(404,'Raum nicht gefunden oder abgelaufen.');
+ advance(r);
+ const h=typeof b.key==='string'&&b.key===r.t,p=typeof b.key==='string'&&r.players.get(b.key);
+ if(path==='/api/state')return send(200,summary(r,p));
+ if(path==='/api/join'){
+  allow(req,'join',120);
+  if(r.phase!=='lobby')error(409,'Das Quiz hat schon begonnen.');
+  const name=String(b.name||'').trim().slice(0,22);
+  if(!name)error(400,'Bitte einen Spitznamen eingeben.');
+  if(r.players.size>=60)error(429,'Dieser Raum ist voll.');
+  if([...r.players.values()].some(x=>x.name.toLowerCase()===name.toLowerCase()))error(409,'Dieser Name ist bereits vergeben.');
+  const id=token();r.players.set(id,{id,name,score:0});return send(200,{code:r.code,key:id});
+ }
+ if(path==='/api/answer'){
+  if(!p)error(403,'Bitte zuerst beitreten.');
+  if(r.phase!=='question'||b.i!==r.i)error(409,'Diese Frage ist nicht mehr offen.');
+  if(r.answers.has(p.id))error(409,'Deine Antwort ist schon gespeichert.');
+  if(!Number.isInteger(b.answer)||b.answer<0||b.answer>3)error(400,'Antwort ungültig.');
+  r.answers.set(p.id,b.answer);return send(200,summary(r,p));
+ }
+ if(path!=='/api/control')error(404,'Nicht gefunden.');
+ if(!h)error(403,'Nur die Moderation kann das Spiel steuern.');
+ if(b.action==='reveal'&&r.phase==='question')reveal(r);
+ else if(b.action==='next'&&(r.phase==='lobby'||r.phase==='result')){
+  if(r.i+1===r.questions.length)r.phase='end';
+  else{r.i++;r.answers.clear();r.phase='question';r.deadline=Date.now()+r.duration;}
+ }else error(409,'Diese Aktion ist gerade nicht möglich.');
+ send(200,summary(r,p));
+ }catch(e){send(e.status||500,{error:e.status?e.message:'Beim Server ist ein Fehler aufgetreten.'});if(!e.status)console.error(e);}
+});
+server.listen(port,'0.0.0.0',()=>{console.log('Quizfunk läuft: http://localhost:'+port);for(const ip of ips())console.log('Im selben WLAN: http://'+ip+':'+port)});

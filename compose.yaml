@@ -1,0 +1,22 @@
+services:
+  quiz:
+    build: .
+    restart: unless-stopped
+    environment:
+      PUBLIC_ORIGIN: https://${QUIZ_DOMAIN:?Domain fehlt}
+      HOST_PASSWORD: ${HOST_PASSWORD:?Passwort fehlt}
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      QUIZ_DOMAIN: ${QUIZ_DOMAIN:?Domain fehlt}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certs:/data
+      - caddy_config:/config
+volumes:
+  certs:
+  caddy_config:

@@ -16,6 +16,14 @@ body[data-view="controller"] header,body[data-view="controller"] main{width:min(
 </style>
 <link rel="stylesheet" href="/arcade/theme.css">
 <link rel="icon" type="image/png" href="/arcade/coin.png">
+<style>
+/* Übersichtlichere Ansicht: kompakte Leiter, ruhigere Hinweise */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.solo-ladder ol,body .solo-ladder ol{grid-template-columns:repeat(8,minmax(0,1fr));gap:.2rem}
+.solo-ladder li{padding:.32rem 0}.solo-ladder li b{font-size:clamp(.72rem,3.1vw,1.1rem);white-space:nowrap}
+.status-line:empty{display:none}
+.answer-badge:empty{display:none}
+</style>
 <header><span class="brand"><img src="/arcade/logo.png" alt="Pixel-Quiz Arcade"></span><div class="mast"><strong>PIXEL-QUIZ ARCADE</strong><p>Deine Quizshow · 1–10 Personen</p></div><nav><button id="sound" aria-pressed="false" hidden>Ton aus</button><button id="home">Startseite</button></nav></header>
 <main><div class="cabinet"><p id="connection" class="connection-bar" role="status" hidden></p><section class="pane" id="app"></section><p class="notice" id="status" role="status"></p></div><aside class="arcade-sidebar" id="arcade-sidebar" aria-label="Arcade-Spielinfo"></aside></main>
 <script src="/arcade/pixel-audio.js"></script>
@@ -31,7 +39,7 @@ function avatarImg(id){
  return a?'<img class="pixel-avatar" src="/avatar/'+esc(a.id)+'.svg" width="40" height="40" alt="" decoding="async">':'';
 }
 function avatarField(){
- return '<fieldset class="avatar-field"><legend>Pixelavatar <span>(Pflicht)</span></legend><input type="hidden" name="avatar" id="avatar-choice" value=""><div class="avatar-field-row"><span id="avatar-preview" aria-live="polite">Noch keiner ausgewählt</span><button type="button" class="secondary" id="avatar-open">Avatar auswählen</button></div></fieldset><dialog class="quiz-dialog avatar-dialog" id="avatar-dialog" aria-labelledby="avatar-title"><div class="avatar-dialog-top"><h2 id="avatar-title">Wähle deinen Pixelavatar</h2><button type="button" class="secondary" id="avatar-close">Schliessen</button></div><p class="entry-note">30 Figuren in drei Gruppen. Tippe auf deine Lieblingsfigur.</p><div class="avatar-groups" role="group" aria-label="Avatargruppen" id="avatar-groups"></div><div class="avatar-grid" id="avatar-grid"></div></dialog>';
+ return '<fieldset class="avatar-field"><legend>Pixelavatar <span>(Pflicht)</span></legend><input type="hidden" name="avatar" id="avatar-choice" value=""><div class="avatar-field-row"><span id="avatar-preview" aria-live="polite">Noch keiner ausgewählt</span><button type="button" class="secondary" id="avatar-open">Avatar auswählen</button></div></fieldset><dialog class="quiz-dialog avatar-dialog" id="avatar-dialog" aria-labelledby="avatar-title"><div class="avatar-dialog-top"><h2 id="avatar-title">Wähle deinen Avatar</h2><button type="button" class="secondary" id="avatar-close">Schliessen</button></div><div class="avatar-groups" role="group" aria-label="Avatargruppen" id="avatar-groups"></div><div class="avatar-grid" id="avatar-grid"></div></dialog>';
 }
 function avatarOptions(group,selected){
  return avatarCatalog.filter(a=>a.group===group).map(a=>'<button type="button" class="avatar-tile secondary" data-avatar="'+esc(a.id)+'" aria-pressed="'+(a.id===selected)+'">'+avatarImg(a.id)+'<span>'+esc(a.name)+'</span></button>').join('');
@@ -90,7 +98,7 @@ function connection(text=''){
 }
 function connectionLost(){
  fails++;resumeAt=Date.now()+Math.min(6400,400*2**Math.min(fails,4));
- connection('Verbindung unterbrochen. Sobald sie zurück ist, geht es im selben Raum weiter.');
+ connection('Verbindung weg … wir verbinden neu.');
 }
 function connectionRestored(){fails=0;resumeAt=0;connection();}
 function restartPolling(){resumeAt=0;refresh();}
@@ -144,7 +152,7 @@ function skin(view,phase=''){
 }
 function home(pref=''){
  skin('home'); app.classList.remove('result-round');
- app.innerHTML='<div class="hero quick-home"><p class="eyebrow">1–10 Personen · 8 Runden</p><h1>Pixel-Quiz <span>Arcade</span></h1><p>Eine schnelle Quizshow für dich und deine Freunde.</p><div class="start-actions"><div class="start-tile">'+button('online','Neues Spiel')+'<span>Raum erstellen und Freunde einladen</span></div><div class="start-tile">'+button('join','Mitspielen',true)+'<span>Mit einem Raumcode beitreten</span></div><div class="start-tile">'+button('solo','Solo spielen',true)+'<span>Quizleiter mit Sicherheitsstufen</span>'+button('solo-mix','Lieber den Solo-Mix spielen',true)+'</div></div></div>';
+ app.innerHTML='<div class="hero quick-home"><p class="eyebrow">1–10 Personen · 8 Runden</p><h1>Pixel-Quiz <span>Arcade</span></h1><div class="start-actions"><div class="start-tile">'+button('online','🎮 Neues Spiel')+'</div><div class="start-tile">'+button('join','🔑 Mitspielen',true)+'</div><div class="start-tile">'+button('solo','🕹️ Solo spielen',true)+button('solo-mix','Solo-Mix',true)+'</div></div></div>';
  const last=resumeTicket();if(last){app.innerHTML+=button('resume-recent','Letzte Runde fortsetzen',true);wire('resume-recent',()=>start('player',last.code,last.key));}
  side();fitPage();
  wire('solo',()=>openGame({solo:true,ladder:true},$('solo')));wire('solo-mix',()=>openGame({solo:true},$('solo-mix')));wire('online',setup);wire('join',()=>join(pref));
@@ -159,7 +167,7 @@ function join(pref='', pairingKey=''){
 }
 function setup(){
  skin('controller','setup');side();
- app.innerHTML='<div class="entry-panel"><h1>Neues Spiel</h1><p>Erstelle einen Raum. Danach kannst du den Link teilen oder einen QR-Code zeigen.</p><form id="setupF"><label>Dein Spielname<input name="name" maxlength="22" autocomplete="nickname" placeholder="z. B. Alex" required></label>'+avatarField()+'<button type="submit">Raum erstellen</button><p class="entry-note">8 Runden · 20 Sekunden Antwortzeit pro Frage</p><details class="entry-extra"><summary>Spieleinstellungen</summary><label>Antwortzeit in Sekunden<input type="number" name="duration" min="8" max="90" value="20"></label><details><summary>Eigene Fragen (JSON)</summary><p>Vier Antworten pro Frage. Der Index der richtigen Antwort beginnt bei 0.</p><label>Fragen als JSON<textarea name="questions" placeholder="Leer lassen für den Gameshow-Mix"></textarea></label><button type="button" class="secondary" id="example">Beispielfragen laden</button></details></details></form></div>';
+ app.innerHTML='<div class="entry-panel"><h1>Neues Spiel</h1><form id="setupF"><label>Dein Spielname<input name="name" maxlength="22" autocomplete="nickname" placeholder="z. B. Alex" required></label>'+avatarField()+'<button type="submit">Raum erstellen</button><p class="entry-note">8 Runden · 20 Sek. pro Frage</p><details class="entry-extra"><summary>Spieleinstellungen</summary><label>Antwortzeit in Sekunden<input type="number" name="duration" min="8" max="90" value="20"></label><details><summary>Eigene Fragen (JSON)</summary><p>Vier Antworten pro Frage. Der Index der richtigen Antwort beginnt bei 0.</p><label>Fragen als JSON<textarea name="questions" placeholder="Leer lassen für den Gameshow-Mix"></textarea></label><button type="button" class="secondary" id="example">Beispielfragen laden</button></details></details></form></div>';
  wireAvatarPicker();fitPage();
  wire('example',async()=>{try{const r=await fetch('/api/demo');$('setupF').elements.questions.value=JSON.stringify(await r.json(),null,2)}catch{msg('Beispielfragen konnten nicht geladen werden.')}});
  $('setupF').onsubmit=e=>{e.preventDefault();if(requireAvatar(e.target))openGame(Object.fromEntries(new FormData(e.target)),e.submitter)};
@@ -259,45 +267,45 @@ function bananaStage(s,player){
   return '<p><strong>'+who+'</strong> '+(j.hit?'ist ausgerutscht!':'rutscht auf der eigenen Banane aus!')+' <b>'+(j.loss?'−'+j.loss+' Punkt':'Kein Punktabzug (schon bei 0)')+'</b></p>';
  };
  let show=b.current.map(j=>row(j)).join('')+b.upcoming.map(j=>row(j,true)).join('');
- if(player&&b.targets.length)show+='<form id="banana-form"><label>Wem legst du die Schale hin?<select name="target" id="banana-target" required><option value="" disabled selected>Person auswählen</option>'+b.targets.map(name=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join('')+'</select></label><p>Einmal pro Partie. Liegt die Person falsch oder antwortet nicht, verliert sie '+b.cost+' Punkt. Sonst verlierst du ihn.</p><button class="secondary" type="submit">🍌 Schale legen</button></form>';
- return show?'<section class="banana-card" aria-label="Bananenschale"><h3>🍌 Bananenschale</h3><div role="status">'+show+'</div></section>':'';
+ if(player&&b.targets.length)show+='<form id="banana-form"><label>Wem legst du sie hin?<select name="target" id="banana-target" required><option value="" disabled selected>Person auswählen</option>'+b.targets.map(name=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join('')+'</select></label><p>Liegt sie falsch: −'+b.cost+' für sie. Sonst −'+b.cost+' für dich.</p><button class="secondary" type="submit">🍌 Schale legen</button></form>';
+ return show?'<section class="banana-card" aria-label="Bananenschale"><div role="status">'+show+'</div></section>':'';
 }
 function kellerStage(s,player){
  const rule=s.keller;if(!rule||s.phase!=='result')return '';
- if(rule.chosen)return '<p class="trio-notice" role="status">🎮 Kellerwahl: <strong>'+esc(rule.chosen)+'</strong></p>';
- const announce='<p role="status">🎮 Der Keller entscheidet: <strong>'+esc(rule.player)+'</strong> wählt die nächste Kategorie.</p>';
+ if(rule.chosen)return '<p class="trio-notice" role="status">🎮 Kategorie: <strong>'+esc(rule.chosen)+'</strong></p>';
+ const announce='<p role="status">🎮 <strong>'+esc(rule.player)+'</strong> (Letzter) wählt die Kategorie</p>';
  return '<section class="trio-notice">'+announce+(player&&rule.canChoose?'<div class="round-actions keller-choices">'+rule.choices.map((cat,n)=>button('keller-'+n,esc(cat),true)).join('')+'</div>':'')+'</section>';
 }
 function mitlaeuferStage(s,player){
  const hint=s.mitlaeufer;
  if(!player||!hint||s.phase!=='question'||s.retry?.active)return '';
- if(hint.counts)return '<p class="trio-notice mitlaeufer-counts" role="status">👀 Bisherige Stimmen (nur für dich): '+hint.counts.map((n,i)=>'<strong>'+String.fromCharCode(65+i)+' '+n+'</strong>').join(' · ')+'</p>';
+ if(hint.counts)return '<p class="trio-notice mitlaeufer-counts" role="status">👀 Stimmen bisher (nur für dich): '+hint.counts.map((n,i)=>'<strong>'+String.fromCharCode(65+i)+' '+n+'</strong>').join(' · ')+'</p>';
  return hint.available?'<div class="round-actions">'+button('mitlaeufer','👀 Mitläufer-Alarm',true)+'</div>':'';
 }
 function pactNotice(s,player){
  const p=s.pact;if(!p)return '';
  const pairs=[...p.current,...p.upcoming];
  const notices=pairs.slice(0,2).map(x=>{
-  if(x.result==='both')return x.from+' und '+x.to+': Pakt erfüllt! Je +'+p.bonus+' Punkte.';
-  if(x.result==='neither')return x.from+' und '+x.to+' haben zusammengehalten. Die richtige Antwort leider nicht.';
+  if(x.result==='both')return x.from+' + '+x.to+': Pakt erfüllt! Je +'+p.bonus+' Punkte.';
+  if(x.result==='neither')return x.from+' + '+x.to+': Pakt verfehlt.';
   if(x.result==='from'||x.result==='to'){
-   const correct=x.result==='from'?x.from:x.to, other=x.result==='from'?x.to:x.from;
-   return correct+' wusste es. '+other+' hatte Vertrauen. Kein Pakt-Bonus.';
+   const correct=x.result==='from'?x.from:x.to;
+   return x.from+' + '+x.to+': nur '+correct+' richtig, kein Bonus.';
   }
-  return x.from+' und '+x.to+' haben einen Notfall-Pakt.';
+  return 'Pakt: '+x.from+' + '+x.to;
  });
- if(pairs.length>2)notices.push('+'+(pairs.length-2)+' weitere Pärchen');
- if(player&&p.incoming)notices.unshift(p.incoming+' lädt dich zum Notfall-Pakt ein.');
- if(player&&p.sent)notices.push(p.sent.status==='declined'?p.sent.to+' hat abgelehnt.':'Einladung an '+p.sent.to+' gesendet.');
+ if(pairs.length>2)notices.push('+'+(pairs.length-2)+' weitere');
+ if(player&&p.incoming)notices.unshift(p.incoming+' will einen Pakt mit dir.');
+ if(player&&p.sent)notices.push(p.sent.status==='declined'?p.sent.to+' lehnt ab.':'Warte auf '+p.sent.to+' …');
  return notices.length?'<div class="pact-notice"><p role="status">🤝 '+esc(notices.join(' '))+'</p>'+(player&&p.incoming?'<div class="round-actions">'+button('pact-accept','Annehmen')+button('pact-decline','Ablehnen',true)+'</div>':'')+'</div>':'';
 }
 function pactLauncher(s,player){
- return player&&s.pact?.targets.length?button('pact-open','🤝 Notfall-Pakt',true):'';
+ return player&&s.pact?.targets.length?button('pact-open','🤝 Pakt',true):'';
 }
 function pactPanel(s,player){
  if(!player||!s.pact?.targets.length)return '';
  const p=s.pact;
- return panel('pact-panel','Notfall-Pakt','<p>Einmal pro Partie kannst du jemanden einladen. Liegt ihr beide bei der nächsten Frage richtig, bekommt ihr je <strong>'+p.bonus+' Bonuspunkte</strong>.</p><form id="pact-form"><label>Mit wem willst du dich zusammentun?<select id="pact-target" name="target" required><option value="" disabled selected>Person auswählen</option>'+p.targets.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('')+'</select></label><button type="submit">Pakt anbieten</button></form>');
+ return panel('pact-panel','🤝 Pakt','<p>Beide richtig: je <strong>+'+p.bonus+'</strong>.</p><form id="pact-form"><label>Mit wem?<select id="pact-target" name="target" required><option value="" disabled selected>Person auswählen</option>'+p.targets.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('')+'</select></label><button type="submit">Pakt anbieten</button></form>');
 }
 function bananaNotice(s){
  const played=s.banana?.current??[], queued=s.banana?.upcoming??[];
@@ -316,9 +324,9 @@ function ladderStage(s){
  const l=s.ladder;if(!l)return '';
  const steps=l.steps.map((score,i)=>{
   const saved=l.saves.includes(i), reached=i<l.cleared, here=i===s.i;
-  return '<li class="'+(reached?'reached ':'')+(saved?'safe ':'')+(here?'current':'')+'"'+(here?' aria-current="step"':'')+'><span>'+(saved?'🔒 ':'')+'Stufe '+(i+1)+'</span><b>'+fmt.format(score)+'</b></li>';
+  return '<li class="'+(reached?'reached ':'')+(saved?'safe ':'')+(here?'current':'')+'"'+(here?' aria-current="step"':'')+'><span class="sr">Stufe '+(i+1)+'</span><b>'+(saved?'🔒':'')+(score>=1000?String(score/1000).replace('.',',')+'k':score)+'</b></li>';
  }).join('');
- const note=l.justSaved?'Meilenstein erreicht! '+fmt.format(l.bank)+' Punkte sind jetzt gesichert.':l.failed?'Dein Lauf endet hier. Gesichert: '+fmt.format(l.bank)+' Punkte.':l.won?'Ziel erreicht!':l.cashedOut?'Punkte freiwillig mitgenommen.':'Gesichert: '+fmt.format(l.bank)+' Punkte';
+ const note=l.justSaved?'Meilenstein erreicht! '+fmt.format(l.bank)+' Punkte sicher.':l.failed?'Dein Lauf endet hier. Gesichert: '+fmt.format(l.bank)+' Punkte.':l.won?'Ziel erreicht!':l.cashedOut?'Punkte mitgenommen.':'🔒 '+fmt.format(l.bank)+' sicher';
  return '<section class="solo-ladder" aria-label="Solo-Quizleiter"><ol>'+steps+'</ol><p'+(l.justSaved||l.failed||l.won?' role="status"':'')+'>'+esc(note)+'</p></section>';
 }
 function resultBadge(s,player){
@@ -337,7 +345,7 @@ function resultBadge(s,player){
  }else if(q.type==='crowd'){
   const won=q.winners?.includes(s.selected);tone=won?'good':'bad';label=won?'Mehrheit getroffen!':'Nicht die Mehrheit';detail=q.winners?.length?'Meistgewählt: '+q.winners.map(i=>q.options[i]).join(' · '):'Keine Stimmen';
  }else{
-  const correct=s.selected===q.correct;tone=correct?'good':'bad';label=correct?'Richtig!':'Falsch!';detail=correct?(s.ladder?fmt.format(q.points)+' Punkte erreicht':'+'+(q.points||100)+' Punkte für diese Antwort'):'Richtig: '+q.options[q.correct];
+  const correct=s.selected===q.correct;tone=correct?'good':'bad';label=correct?'Richtig!':'Falsch!';detail=correct?(s.ladder?fmt.format(q.points)+' Punkte erreicht':'+'+(q.points||100)+' Punkte'):'Richtig: '+q.options[q.correct];
  }
  return '<div class="result-badge result-badge--'+tone+'" role="status">'+pixelIcon(tone)+'<div><b>'+esc(label)+'</b>'+(detail?'<span>'+esc(detail)+'</span>':'')+'</div></div>';
 }
@@ -365,18 +373,18 @@ function draw(s,before){
   view+='<div class="lobby-layout clean-lobby"><div><h1>'+(s.solo?'Solo spielen':controls?'Freunde einladen':screen?'Mit dem Handy mitspielen':'Du bist dabei!')+'</h1>';
   if(!s.solo)view+='<p class="room-code">Raumcode <strong>'+esc(code)+'</strong></p>';
   if(player&&controls&&s.remote&&!s.solo){
-   view+='<p>Teile den Link oder lass deine Freunde den QR-Code scannen.</p><div class="invite-actions">'+button('copy-invite','Teilnahmelink kopieren',true)+' <a href="'+esc(invite)+'">Link öffnen</a></div><details id="lobby-qr"'+(qrOpen?' open':'')+'><summary>QR-Code anzeigen</summary>'+qr+'</details>';
+   view+='<div class="invite-actions">'+button('copy-invite','Teilnahmelink kopieren',true)+' <a href="'+esc(invite)+'">Link öffnen</a></div><details id="lobby-qr"'+(qrOpen?' open':'')+'><summary>QR-Code anzeigen</summary>'+qr+'</details>';
   }
-  if(player&&controls&&s.remote)view+='<p class="screen-option"><a target="_blank" rel="noopener" href="'+esc(tv)+'">Spiel auf einem grossen Bildschirm anzeigen</a> (optional)</p>';
-  if(screen&&!s.solo)view+='<p>Scanne den QR-Code oder <a href="'+esc(urls[0])+'">öffne den Teilnahmelink</a>.</p>';
-  if(screen&&s.solo)view+='<p>Handy verbunden. Starte das Solospiel am Handy.</p>';
-  if(player&&!controls)view+='<p>Die Spielleitung startet gleich.</p>';
-  view+='<div class="roster"><div class="roster-head">'+s.participants.length+' '+(s.participants.length===1?'Person ist':'Personen sind')+' dabei</div>'+s.participants.map(x=>'<span class="pill with-avatar">'+avatarImg(x.avatar)+esc(x.name)+'</span>').join('')+'</div>';
+  if(player&&controls&&s.remote)view+='<p class="screen-option"><a target="_blank" rel="noopener" href="'+esc(tv)+'">📺 Auf grossem Bildschirm zeigen</a></p>';
+  if(screen&&!s.solo)view+='<p>QR-Code scannen oder <a href="'+esc(urls[0])+'">Link öffnen</a></p>';
+  if(screen&&s.solo)view+='<p>Start am Handy.</p>';
+  if(player&&!controls)view+='<p>Gleich geht’s los!</p>';
+  view+='<div class="roster"><div class="roster-head">'+s.participants.length+' dabei</div>'+s.participants.map(x=>'<span class="pill with-avatar">'+avatarImg(x.avatar)+esc(x.name)+'</span>').join('')+'</div>';
   const banana=bananaStage(s,player);
   view+=bananaNotice(s);
   view+=pactNotice(s,player);
   if(controls||banana||pactLauncher(s,player))view+='<div class="round-actions lobby-start">'+(controls?button('next',s.solo?'Losspielen':'Quiz starten'):'')+
-   (banana?button('show-banana',s.banana.targets.length?'🍌 Joker einsetzen':'🍌 Bananenschale',true):'')+pactLauncher(s,player)+'</div>';
+   (banana?button('show-banana','🍌 Banane',true):'')+pactLauncher(s,player)+'</div>';
   if(banana)view+=panel('banana-panel','Bananenschale',banana);
   view+=pactPanel(s,player);
   view+='</div>';
@@ -390,11 +398,11 @@ function draw(s,before){
   const mine=player?s.participants.find(x=>x.name===s.me):null;
   view='<div class="round-meta"><span>Frage '+(s.i+1)+' von '+s.total+'</span><b>'+esc(q.mode)+'</b>'+(mine?'<span class="with-avatar">'+avatarImg(mine.avatar)+'<span id="live-points">'+fmt.format(mine.score)+' Punkte</span></span>':'')+'</div><div class="round-content">'+ladderStage(s);
   view+='<h2 class="question">'+esc(q.text)+'</h2>';
-  if(s.retry?.active)view+='<p class="trio-notice retry-callout" role="status"><strong>Zweite Chance!</strong> Kein erster Tipp war richtig. Jetzt habt ihr 5 Sekunden für einen neuen Tipp. Richtig gibt +50 Punkte.</p>';
-  if(!closed&&q.cue)view+='<p class="show-cue"><b>PIXEL</b> '+esc(q.cue)+'</p>';
+  if(s.retry?.active)view+='<p class="trio-notice retry-callout" role="status"><strong>Zweite Chance!</strong> 5 Sek. · +50 Punkte</p>';
+  if(!closed&&q.cue&&(!player||q.type==='crowd'))view+='<p class="show-cue"><b>PIXEL</b> '+esc(q.cue)+'</p>';
   const locked=!player||closed||reading||s.selected!==undefined;
   if(timed) view+=reading
-   ? '<p class="readnote" role="status">'+(player?'Lesezeit · Du kannst gleich antworten':'Lesezeit · Gleich beginnt die Antwortzeit')+'</p>'
+   ? '<p class="readnote" role="status">'+'Lies die Frage …'+'</p>'
    : '<div class="clockline">'+arcadeImg('watch','watch')+'<strong id="timer" role="timer" aria-label="Verbleibende Antwortzeit"></strong><div class="track" id="clockbar" aria-hidden="true"><span id="clockfill"></span></div></div>';
   else if(!settling)view+=resultBadge(s,player);
   if(q.type==='estimate'){
@@ -407,21 +415,21 @@ function draw(s,before){
     const entries=q.options.map((text,id)=>({text,id,truth:q.type==='crowd'?q.winners?.includes(id):q.correct===id,votes:q.counts?.[id]}));
     view+='<div class="grid answers '+(player?'player':'')+'">';
     entries.forEach((opt,i)=>{const inert=locked||opt.own, cl='choice'+(inert?' static':'')+(closed&&opt.truth?' good':'')+(s.selected===opt.id?' picked'+(closed&&!opt.truth?' wrong-pick':''):'');
-      view+='<button class="'+cl+(s.retry?.active&&s.retry.previous===opt.id?' retry-used':'')+'" id="a'+opt.id+'"'+(inert||s.retry?.active&&s.retry.previous===opt.id?' disabled':'')+'><strong>'+String.fromCharCode(65+i)+'</strong><span>'+esc(opt.text)+'</span>'+(s.retry?.active&&s.retry.previous===opt.id?'<small class="answer-badge">Erster Tipp</small>':'')+(closed?'<small class="answer-badge">'+(opt.truth?(q.type==='crowd'?'✓ Mehrheit':'✓ Richtig'):(s.selected===opt.id?'✕ Dein Tipp':opt.votes+(opt.votes===1?' Stimme':' Stimmen')))+'</small>':'')+'</button>';});
+      view+='<button class="'+cl+(s.retry?.active&&s.retry.previous===opt.id?' retry-used':'')+'" id="a'+opt.id+'"'+(inert||s.retry?.active&&s.retry.previous===opt.id?' disabled':'')+'><strong>'+String.fromCharCode(65+i)+'</strong><span>'+esc(opt.text)+'</span>'+(s.retry?.active&&s.retry.previous===opt.id?'<small class="answer-badge">Erster Tipp</small>':'')+(closed?'<small class="answer-badge">'+(opt.truth?(q.type==='crowd'?'✓ Mehrheit':'✓ Richtig'):(s.selected===opt.id?'✕ Dein Tipp':opt.votes?opt.votes+'×':''))+'</small>':'')+'</button>';});
     view+='</div>';
   }
-  if(!closed&&player)view+='<p class="status-line" role="status">'+(s.selected!==undefined?'✓ Deine Antwort ist gespeichert · ':'')+s.answered+' von '+s.participants.length+' Antworten</p>';
+  if(!closed&&player)view+='<p class="status-line" role="status">'+(s.selected!==undefined?'✓ Gespeichert':'')+(s.solo?'':(s.selected!==undefined?' · ':'')+s.answered+'/'+s.participants.length+' haben geantwortet')+'</p>';
 
   if(closed&&!settling&&q.comment)view+='<p class="show-cue show-punchline"><b>PIXEL</b> '+esc(q.comment)+'</p>';
   const canAdvance=controls&&(closed&&!settling||!s.solo&&!reading&&!closed&&!s.retry?.active&&(!s.show||s.answered===s.participants.length));
   const banana=bananaStage(s,player);
   view+=bananaNotice(s)+pactNotice(s,player)+kellerStage(s,player)+mitlaeuferStage(s,player);
   const extra=closed&&!settling;
-  if(s.ladder?.canCashOut&&controls)view+='<p class="trio-notice ladder-choice">Du hast 1’000 Punkte sicher. Hörst du hier auf oder spielst du weiter um 5’000?</p>';
+  if(s.ladder?.canCashOut&&controls)view+='<p class="trio-notice ladder-choice">1’000 sicher. Aufhören oder weiter um 5’000?</p>';
   view+='<div class="round-actions">'+(canAdvance?(closed?button('next',s.ladder?.failed||s.i+1===s.total?'Endstand zeigen':s.ladder?.canCashOut?'Weiterspielen':'Nächste Runde'):button('reveal','Jetzt auflösen',true)):'')+
-   (controls&&s.ladder?.canCashOut?button('cashout','1’000 Punkte mitnehmen',true):'')+
+   (controls&&s.ladder?.canCashOut?button('cashout','1’000 mitnehmen',true):'')+
    (extra&&player&&!s.solo?button('show-scores','Zwischenstand',true):'')+(extra&&q.type==='estimate'&&q.guesses.length?button('show-tips','Alle Tipps',true):'')+
-   (banana?button('show-banana',s.banana.targets.length?'🍌 Joker einsetzen':'🍌 Bananenschale',true):'')+pactLauncher(s,player)+'</div>';
+   (banana?button('show-banana','🍌 Banane',true):'')+pactLauncher(s,player)+'</div>';
   view+=pactPanel(s,player);
   if(extra&&player&&!s.solo)view+=panel('score-panel','Zwischenstand',scores(s.participants));
   if(extra&&q.type==='estimate'&&q.guesses.length)view+=panel('tips-panel','Tipps im Schätzduell',estimateStage(q,false));

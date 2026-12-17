@@ -7,6 +7,7 @@
 <main><section class="pane" id="app"></section><p class="notice" id="status" role="status"></p></main>
 <script>
 const app=document.querySelector('#app'), notice=document.querySelector('#status'), params=new URLSearchParams(location.search);
+const leadKey=new URLSearchParams(location.hash.slice(1)).get('leitung')||'';if(leadKey)history.replaceState(null,'',location.pathname+location.search);
 let role='', code='', key='', addresses=[], state=null, drawKey='', serial=0, flight=0, poll=false, pending=false, inAttempt=false;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=x=>document.getElementById(x), msg=x=>notice.textContent=x||'';
@@ -19,15 +20,14 @@ function home(pref=''){
  app.innerHTML='<div class="k">Das Live-Quiz</div><h1>Eine Frage.<br>Alle spielen.</h1><p>Auf dem grossen Bildschirm anschauen. Ausschliesslich per Smartphone spielen.</p><div class="grid home"><div>'+button('solo','Solospiel öffnen')+'</div><div>'+button('create','Spielschirm öffnen')+'</div><div>'+button('join','Mitspielen',true)+'</div></div>';
  wire('solo',()=>setup(true));wire('create',()=>setup(false));wire('join',()=>join(pref));
 }
-function join(pref=''){
- app.innerHTML='<div class="k">Teilnahme</div><h2>Ab ins Quiz.</h2><form id="joinF"><label>Raumcode<input name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" value="'+esc(pref)+'"></label><label>Spitzname oder Teamname<input name="name" required maxlength="22" autocomplete="nickname"></label><button>Beitreten</button></form>';
- $('joinF').onsubmit=async e=>{e.preventDefault();if(inAttempt)return;const turn=serial;inAttempt=true;e.submitter.disabled=true;try{const d=await api('join',Object.fromEntries(new FormData(e.target)));if(turn===serial)start('player',d.code,d.key)}catch(e){if(turn===serial)msg(e.message)}finally{if(turn===serial){inAttempt=false;if(e.submitter)e.submitter.disabled=false}}};
+function join(pref='', pairingKey=''){
+ app.innerHTML='<div class="k">'+(pairingKey?'Spielleitung':'Teilnahme')+'</div><h2>'+(pairingKey?'Handy der Spielleitung koppeln':'Ab ins Quiz.')+'</h2><form id="joinF"><label>Raumcode<input name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" value="'+esc(pref)+'"></label><label>Spitzname oder Teamname<input name="name" required maxlength="22" autocomplete="nickname"></label><button>Beitreten</button></form>';
+ $('joinF').onsubmit=async e=>{e.preventDefault();if(inAttempt)return;const turn=serial;inAttempt=true;e.submitter.disabled=true;try{const input=Object.fromEntries(new FormData(e.target));if(pairingKey)input.pairKey=pairingKey;const d=await api('join',input);if(turn===serial)start('player',d.code,d.key)}catch(e){if(turn===serial)msg(e.message)}finally{if(turn===serial){inAttempt=false;if(e.submitter)e.submitter.disabled=false}}};
 }
 async function setup(solo=false){
- const turn=serial; let cfg; try{cfg=await (await fetch('/api/config')).json()}catch{msg('Der Server konnte nicht erreicht werden.');return} if(turn!==serial)return;
- app.innerHTML='<div class="k">Spiel vorbereiten</div><h2>'+(solo?'Solo · Spielmix':'Party · Spielmix')+'</h2><p>Acht Runden: Klassiker und Schätzduell. '+(solo?'Knack deinen eigenen Rekord.':'Bis zu zehn Personen. Das erste Handy startet die Runde und spielt mit.')+'</p><form id="setupF"><label>Sekunden pro Frage<input type="number" name="duration" min="8" max="90" value="20" required></label>'+(cfg.protectedHost?'<label>Moderationspasswort<input type="password" name="password" required autocomplete="current-password"></label>':'')+'<details><summary>Eigene Fragen hinzufügen oder ändern</summary><p>Vier Antworten pro Frage. Bei «correct» zählt die erste Antwort als 0, die vierte als 3.</p><label>Fragen als JSON<textarea name="questions" placeholder="Leer lassen für das Beispielquiz"></textarea></label>'+ '<button type="button" class="secondary" id="example">Beispielfragen laden</button></details><hr><button>'+ (solo?'Solo starten':'Raum öffnen') +'</button></form>';
+ app.innerHTML='<div class="k">Spiel vorbereiten</div><h2>'+(solo?'Solo · Spielmix':'Party · Spielmix')+'</h2><p>Acht Runden: Klassiker und Schätzduell. '+(solo?'Knack deinen eigenen Rekord.':'Bis zu zehn Personen. Die Spielleitung koppelt ihr Handy zuerst und spielt selbst mit.')+'</p><form id="setupF"><label>Sekunden pro Frage<input type="number" name="duration" min="8" max="90" value="20" required></label>'+' '+'<details><summary>Eigene Fragen hinzufügen oder ändern</summary><p>Vier Antworten pro Frage. Bei «correct» zählt die erste Antwort als 0, die vierte als 3.</p><label>Fragen als JSON<textarea name="questions" placeholder="Leer lassen für das Beispielquiz"></textarea></label>'+ '<button type="button" class="secondary" id="example">Beispielfragen laden</button></details><hr><button>'+ (solo?'Solo starten':'Raum öffnen') +'</button></form>';
  wire('example',async()=>{try{const r=await fetch('/api/demo');$('setupF').elements.questions.value=JSON.stringify(await r.json(),null,2)}catch{msg('Beispielfragen konnten nicht geladen werden.')}});
- $('setupF').onsubmit=async e=>{e.preventDefault();if(inAttempt)return;const turn=serial;inAttempt=true;e.submitter.disabled=true;const b=Object.fromEntries(new FormData(e.target));try{if(b.questions.trim()){try{b.questions=JSON.parse(b.questions)}catch{throw new Error('Bitte das JSON-Format der Fragen prüfen.')}}else delete b.questions;b.mode='mix';b.solo=solo;b.controllerOnly=true;const d=await api('create',b);if(turn===serial){addresses=d.addresses;sessionStorage.setItem('ad'+d.code,JSON.stringify(addresses));start('host',d.code,d.key)}}catch(e){if(turn===serial)msg(e.message)}finally{if(turn===serial){inAttempt=false;if(e.submitter)e.submitter.disabled=false}}};
+ $('setupF').onsubmit=async e=>{e.preventDefault();if(inAttempt)return;const turn=serial;inAttempt=true;e.submitter.disabled=true;const b=Object.fromEntries(new FormData(e.target));try{if(b.questions.trim()){try{b.questions=JSON.parse(b.questions)}catch{throw new Error('Bitte das JSON-Format der Fragen prüfen.')}}else delete b.questions;b.mode='mix';b.solo=solo;b.controllerOnly=true;b.origin=location.origin;const d=await api('create',b);if(turn===serial){addresses=d.addresses;sessionStorage.setItem('ad'+d.code,JSON.stringify(addresses));sessionStorage.setItem('pair'+d.code,JSON.stringify([d.pairingLink,d.pairingQr]));start('host',d.code,d.key)}}catch(e){if(turn===serial)msg(e.message)}finally{if(turn===serial){inAttempt=false;if(e.submitter)e.submitter.disabled=false}}};
 }
 function start(r,c,k=''){
  serial++;role=r;code=c;key=k;state=null;drawKey='';msg('');if(k)sessionStorage.setItem(r+c,k);
@@ -38,14 +38,21 @@ function scores(players){return players.length?'<ol class="score">'+players.map(
 function isReading(s){return Date.now()+s.offset<s.startsAt}
 function draw(s){
  const reading=isReading(s);
- const signature=JSON.stringify([s.phase,s.i,s.participants,s.answered,s.selected,s.me,s.controls,reading]);if(signature===drawKey)return;const draft=$('typed')?.elements.answer?.value, previous=drawKey?JSON.parse(drawKey):[];drawKey=signature;
+ const signature=JSON.stringify([s.phase,s.i,s.participants,s.answered,s.selected,s.me,s.controls,s.pairing,reading]);if(signature===drawKey)return;const draft=$('typed')?.elements.answer?.value, previous=drawKey?JSON.parse(drawKey):[];drawKey=signature;
  const host=role==='host', screen=role==='screen'||(host&&s.controllerOnly), player=role==='player'||(host&&s.solo&&!s.controllerOnly), controls=s.controllerOnly?s.controls:host, timed=s.phase==='question';
  const top='<div class="row"><span class="k">'+(screen?'Spielschirm':controls?'Controller · Spielleitung':esc(s.me||'Dein Controller'))+'</span>'+(timed?'<span class="pill">Raum '+esc(code)+'</span>':'<span class="pill">Raum '+esc(code)+'</span>')+'</div>';
  let view=top;
- if(s.phase==='lobby'){
+ if(s.phase==='lobby'&&s.pairing){
+  const [url,img]=host?JSON.parse(sessionStorage.getItem('pair'+code)||'[]'):[];
+  view+='<h2>Handy der Spielleitung koppeln</h2>';
+  if(url&&img)view+='<img class="qr" width="200" height="200" alt="Einmaliger QR-Code für die Spielleitung" src="'+esc(img)+'"><p>Nur die Spielleitung scannt diesen QR-Code. Danach erscheint der QR-Code für alle anderen.</p><p><a href="'+esc(url)+'">Kopplungslink fürs Handy</a> · 5 Minuten gültig</p>';
+  else view+='<p>Warte, bis die Spielleitung ihr Handy gekoppelt hat.</p>';
+ }else if(s.phase==='lobby'){
+  if(host)sessionStorage.removeItem('pair'+code);
   const lan=s.publicOrigin?[s.publicOrigin]:addresses.length?addresses:[location.origin], urls=lan.map(a=>a+'/?join='+code);
   view+='<h2>'+(player?'Controller verbunden.':'Handys verbinden')+'</h2><div class="code">'+esc(code)+'</div>';
-  if(screen||host) view+='<img class="qr" width="200" height="200" alt="QR-Code zum Beitreten" src="/api/qr?code='+encodeURIComponent(code)+'&amp;origin='+encodeURIComponent(lan[0])+'"><p>QR-Code mit der Handykamera scannen oder Link öffnen: '+urls.map(l=>'<a href="'+esc(l)+'">'+esc(l)+'</a>').join(' · ')+'</p><p>Das erste Handy startet das Spiel.</p>';
+  if((screen||host)&&!s.solo) view+='<img class="qr" width="200" height="200" alt="QR-Code zum Beitreten" src="/api/qr?code='+encodeURIComponent(code)+'&amp;origin='+encodeURIComponent(lan[0])+'"><p>QR-Code mit der Handykamera scannen oder Link öffnen: '+urls.map(l=>'<a href="'+esc(l)+'">'+esc(l)+'</a>').join(' · ')+'</p><p>Die Spielleitung startet das Spiel am Handy.</p>';
+  if(screen&&s.solo)view+='<p>Handy verbunden. Starte das Solospiel auf deinem Handy.</p>';
   if(controls)view+='<div class="row">'+button('next',s.solo?'Losspielen':'Quiz starten')+'</div>';
   if(player&&!controls)view+='<p>Das erste Handy startet das Spiel gleich.</p>';
   view+='<hr><strong>'+s.participants.length+' dabei</strong><div>'+s.participants.map(x=>'<span class="pill">'+esc(x.name)+'</span>').join('')+'</div>';
@@ -71,6 +78,7 @@ function draw(s){
     view+='</div>';
   }
   view+='<p>'+s.answered+' von '+s.participants.length+' Eingaben'+(player&&s.selected!==undefined?' · Deine Eingabe ist gespeichert.':'')+'</p>';
+  if(screen&&s.solo)view+='<p>Handy verbunden. Starte das Solospiel auf deinem Handy.</p>';
   if(controls)view+=closed?button('next',s.i+1===s.total?'Endstand zeigen':'Nächste Runde'):!s.solo&&!reading?button('reveal','Jetzt auflösen',true):'';
   if(closed&&!s.solo&&(!player||!s.controllerOnly))view+='<hr><h2>Zwischenstand</h2>'+scores(s.participants);
 
@@ -95,6 +103,6 @@ async function act(where,extra){if(pending)return;const turn=serial;pending=true
 setInterval(refresh,800);setInterval(()=>{if(state&&state.phase==='question')draw(state);tick()},200);
 if(params.has('screen'))start('screen',params.get('screen'));
 else if(params.has('host')&&sessionStorage.getItem('host'+params.get('host'))){const c=params.get('host');addresses=JSON.parse(sessionStorage.getItem('ad'+c)||'[]');start('host',c,sessionStorage.getItem('host'+c))}
-else if(params.has('join')){const c=params.get('join'), k=sessionStorage.getItem('player'+c);if(k)start('player',c,k);else join(c)}
+else if(params.has('join')){const c=params.get('join'), k=sessionStorage.getItem('player'+c);if(k)start('player',c,k);else join(c,leadKey)}
 else home();
 </script></html>

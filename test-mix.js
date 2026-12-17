@@ -20,10 +20,18 @@ const answer=(p,s,value,status=200)=>api('answer',{...p,i:s.i,phase:s.phase,answ
  const used=new Set();for(let i=0;i<8;i++){const s=await next(solo);used.add(s.question.type);assert.equal(s.participants.length,1);const input=s.question.type==='estimate'?1:0;assert.equal((await answer(solo,s,input)).phase,'result');}
  assert.deepEqual([...used].sort(),['classic','estimate']);assert.equal((await next(solo)).phase,'end');
  const screen=await api('create',{mode:'mix',controllerOnly:true});
+ assert.match(screen.pairingQr,/^data:image\/gif;base64,/);
+ const pairKey=new URLSearchParams(new URL(screen.pairingLink).hash.slice(1)).get('leitung');
+ assert.equal(pairKey.length,48);
+ await api('join',{code:screen.code,name:'Gast'},409);
+ await api('join',{code:screen.code,name:'Falscher Code',pairKey:'no'},403);
+ const controller=await api('join',{code:screen.code,name:'Captain',pairKey});
+ await api('join',{code:screen.code,name:'Erneut',pairKey},403);
+ assert.equal((await api('state',screen)).pairing,false);
+ assert.equal(Object.hasOwn(await api('state',screen),'pairingLink'),false);
  const qr=await fetch('http://127.0.0.1:'+port+'/api/qr?code='+screen.code+'&origin='+encodeURIComponent('http://127.0.0.1:'+port));
  assert.equal(qr.status,200);assert.equal(qr.headers.get('content-type'),'image/gif');
  assert.equal(Buffer.from(await qr.arrayBuffer()).subarray(0,3).toString(),'GIF');
- const controller=await api('join',{code:screen.code,name:'Captain'});
  const guest=await api('join',{code:screen.code,name:'Gast'});
  assert.equal((await api('state',controller)).controls,true);
  assert.equal((await api('state',guest)).controls,false);
@@ -41,7 +49,10 @@ const answer=(p,s,value,status=200)=>api('answer',{...p,i:s.i,phase:s.phase,answ
  assert.equal((await api('state',screen)).selected,undefined);
  const oneScreen=await api('create',{mode:'mix',solo:true,controllerOnly:true});
  assert.equal((await api('state',oneScreen)).participants.length,0);
- const onePhone=await api('join',{code:oneScreen.code,name:'Solo'});
+ await api('join',{code:oneScreen.code,name:'Solo',pairKey},403);
+ const p2=new URLSearchParams(new URL(oneScreen.pairingLink).hash.slice(1)).get('leitung');
+ const onePhone=await api('join',{code:oneScreen.code,name:'Solo',pairKey:p2});
+ await api('control',{...controller,code:oneScreen.code,action:'next'},403);
  await api('join',{code:oneScreen.code,name:'Zu viel'},429);
  assert.equal((await next(onePhone)).phase,'question');
  console.log('Spielmix: Solo-Komplettrunde, zehn Teilnehmende, Schätzpunkte, Lesezeit und Controller-Rechte geprüft.');

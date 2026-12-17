@@ -19,12 +19,12 @@ function allow(req,kind,max){
 }
 function error(s,m){throw Object.assign(Error(m),{status:s})}
 function summary(r,p){
- const target=r.phase==='bluff'?r.bluffs:r.answers;
- return {code:r.code,publicOrigin,phase:r.phase,i:r.i,total:r.questions.length,deadline:r.deadline,now:Date.now(),answered:target.size,
+ const target=r.answers;
+ return {code:r.code,publicOrigin,phase:r.phase,i:r.i,total:r.questions.length,startsAt:r.startsAt,deadline:r.deadline,now:Date.now(),answered:target.size,
  participants:[...r.players.values()].map(x=>({name:x.name,score:x.score})).sort((a,b)=>b.score-a.score),
  solo:!!r.solo,controllerOnly:!!r.controllerOnly,controls:!!p&&p.id===r.controller,me:p?.name,selected:p?target.get(p.id):undefined,question:mix.question(r,p)};
 }
-function timed(r){return ['question','bluff','vote'].includes(r.phase)}
+function timed(r){return r.phase==='question'}
 function advance(r){if(timed(r)&&Date.now()>=r.deadline)mix.close(r)}
 function checkQuestions(q){
  if(!Array.isArray(q)||!q.length||q.length>40)error(400,'Bitte 1 bis 40 Fragen eingeben.');
@@ -64,7 +64,7 @@ const server=http.createServer(async(req,res)=>{
   const t=token(),solo=b.solo===true,controllerOnly=b.controllerOnly===true,questions=b.questions?checkQuestions(b.questions):b.mode==='mix'?mix.pick(demo):checkQuestions(demo);
   const players=new Map();
   if(solo&&!controllerOnly)players.set(t,{id:t,name:'Du',score:0});
-  rooms.set(code,{code,t,solo,controllerOnly,controller:null,created:now,phase:'lobby',i:-1,questions,duration:Math.max(8,Math.min(90,Number(b.duration)||20))*1000,deadline:0,players,answers:new Map(),bluffs:new Map(),ballot:[]});
+  rooms.set(code,{code,t,solo,controllerOnly,controller:null,created:now,phase:'lobby',i:-1,questions,duration:Math.max(8,Math.min(90,Number(b.duration)||20))*1000,deadline:0,players,answers:new Map()});
   return send(200,{code,key:t,addresses:publicOrigin?[publicOrigin]:ips().map(ip=>'http://'+ip+':'+port)});
  }
  const r=rooms.get(String(b.code||''));
@@ -87,10 +87,10 @@ const server=http.createServer(async(req,res)=>{
  }
  if(path!=='/api/control')error(404,'Nicht gefunden.');
  if(!h)error(403,'Nur die Moderation kann das Spiel steuern.');
- if(b.action==='reveal'&&timed(r))mix.close(r);
+ if(b.action==='reveal'&&timed(r)){if(Date.now()<r.startsAt)error(409,'Die Lesezeit läuft noch.');mix.close(r);}
  else if(b.action==='next'&&(r.phase==='lobby'||r.phase==='result')){
   if(r.i+1===r.questions.length)r.phase='end';
-  else{r.i++;r.answers.clear();r.bluffs.clear();r.ballot=[];const q=r.questions[r.i];r.phase=q.type==='bluff'?'bluff':'question';r.deadline=Date.now()+r.duration;if(r.solo&&q.type==='bluff')mix.close(r);}
+  else{r.i++;r.answers.clear();const q=r.questions[r.i];mix.startClock(r,'question',q.text+(q.options?' '+q.options.join(' '):''));}
  }else error(409,'Diese Aktion ist gerade nicht möglich.');
  send(200,summary(r,p));
  }catch(e){send(e.status||500,{error:e.status?e.message:'Beim Server ist ein Fehler aufgetreten.'});if(!e.status)console.error(e);}

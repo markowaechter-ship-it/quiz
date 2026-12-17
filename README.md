@@ -1,6 +1,6 @@
 # Quizfunk
 
-Quiz mit Klassiker, Schätzduell und Bluffrunde für 1–10 Personen.
+Quiz mit Klassiker und Schätzduell für 1–10 Personen.
 Auch alleine: grosser Spielschirm, Smartphone als Controller.
 
 ## Start
@@ -16,4 +16,4 @@ Der Testlink bleibt nur nutzbar, solange der Codespace und der Spielserver laufe
 
 ## Tests
 
-npm test prüft unter anderem QR-Bild, Solo-Partie, zehn Teilnehmende, Controller-Rechte und Bluffabstimmung.
+npm test prüft unter anderem QR-Bild, Solo-Partie, zehn Teilnehmende, Controller-Rechte und Lesezeit.

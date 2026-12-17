@@ -15,14 +15,10 @@ const answer=(p,s,value,status=200)=>api('answer',{...p,i:s.i,phase:s.phase,answ
  s=await next(h);assert.equal(s.question.type,'estimate');assert.equal(s.question.value,undefined);
  await answer(p[0],s,3);await answer(p[1],s,6);
  const scored=await reveal(h);assert.equal(scored.question.value,3);assert.equal(scored.question.guesses[0].gap,0);
- s=await next(h);assert.equal(s.phase,'bluff');await answer(p[0],s,'Der hohle Stengel einer Tulpe');await answer(p[1],s,'Ein besonders wilder Kaktus');
- const v=await reveal(h);assert.equal(v.phase,'vote');assert.equal(v.question.ballot.some(o=>o.truth||o.author),false);
- const choice=v.question.ballot.find(x=>x.text==='Der hohle Stengel einer Tulpe');
- await answer(p[0],v,choice.id,400);await answer(p[1],v,choice.id);
- const scored2=await reveal(h);assert.equal(scored2.participants.find(x=>x.name==='Team 0').score-scored.participants.find(x=>x.name==='Team 0').score,30);
+ s=await next(h);assert.equal(s.question.type,'classic');
  const solo=await api('create',{mode:'mix',solo:true});await api('join',{code:solo.code,name:'Gast'},429);
- const used=new Set();for(let i=0;i<9;i++){const s=await next(solo);used.add(s.question.type);assert.equal(s.participants.length,1);const input=s.question.type==='bluff'?s.question.ballot[0].id:s.question.type==='estimate'?1:0;assert.equal((await answer(solo,s,input)).phase,'result');}
- assert.deepEqual([...used].sort(),['bluff','classic','estimate']);assert.equal((await next(solo)).phase,'end');
+ const used=new Set();for(let i=0;i<8;i++){const s=await next(solo);used.add(s.question.type);assert.equal(s.participants.length,1);const input=s.question.type==='estimate'?1:0;assert.equal((await answer(solo,s,input)).phase,'result');}
+ assert.deepEqual([...used].sort(),['classic','estimate']);assert.equal((await next(solo)).phase,'end');
  const screen=await api('create',{mode:'mix',controllerOnly:true});
  const qr=await fetch('http://127.0.0.1:'+port+'/api/qr?code='+screen.code+'&origin='+encodeURIComponent('http://127.0.0.1:'+port));
  assert.equal(qr.status,200);assert.equal(qr.headers.get('content-type'),'image/gif');
@@ -35,6 +31,11 @@ const answer=(p,s,value,status=200)=>api('answer',{...p,i:s.i,phase:s.phase,answ
  await api('control',{...screen,action:'next'},403);
  await api('control',{...guest,action:'next'},403);
  const first=await next(controller);
+ assert(first.startsAt-first.now>=4900);
+ assert.equal(first.deadline-first.startsAt,20000);
+ await answer(controller,first,0,409);
+ await api('control',{...controller,action:'reveal'},409);
+ await new Promise(resolve=>setTimeout(resolve,Math.max(0,first.startsAt-Date.now())+50));
  await answer(controller,first,0);
  assert.equal((await api('state',screen)).answered,1);
  assert.equal((await api('state',screen)).selected,undefined);
@@ -43,5 +44,5 @@ const answer=(p,s,value,status=200)=>api('answer',{...p,i:s.i,phase:s.phase,answ
  const onePhone=await api('join',{code:oneScreen.code,name:'Solo'});
  await api('join',{code:oneScreen.code,name:'Zu viel'},429);
  assert.equal((await next(onePhone)).phase,'question');
- console.log('Spielmix: Solo-Komplettrunde, zehn Teilnehmende, Schätzpunkte, Bluffabstimmung und Selbstwahl-Sperre geprüft.');
+ console.log('Spielmix: Solo-Komplettrunde, zehn Teilnehmende, Schätzpunkte, Lesezeit und Controller-Rechte geprüft.');
  }finally{child.kill()}})().catch(e=>{console.error(e);process.exitCode=1});

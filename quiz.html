@@ -1,6 +1,7 @@
 <!doctype html><html lang="de-CH"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quizfunk · Live-Quiz</title>
 <style>
 :root{color-scheme:dark;--bg:#101026;--panel:#211f40;--ink:#faf7ff;--dim:#ccc6e8;--lime:#e8ff86;--line:#5f5682}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 78% 7%,#50387a,transparent 50%),var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}header,main{max-width:960px;margin:auto;padding:0 1rem}header{padding-top:1.2rem;display:flex;justify-content:space-between;align-items:center}nav button{background:transparent;color:var(--dim);min-height:40px;border-color:var(--line)}.brand{font-weight:950;letter-spacing:.12em}.brand b{color:var(--lime)}main{padding-top:1.8rem;padding-bottom:2rem}.pane{border:1px solid var(--line);padding:clamp(1rem,4vw,2.8rem);border-radius:1.35rem;background:var(--panel);box-shadow:0 1rem 4rem #08081566}.k{color:var(--lime);font-weight:800;letter-spacing:.14em;font-size:.9rem;text-transform:uppercase}h1{font-size:clamp(2rem,6vw,4.4rem);letter-spacing:-.05em;line-height:1.03;margin:.4em 0}h2{font-size:clamp(1.45rem,3.7vw,2.95rem);line-height:1.15;margin:.35em 0 .6em}p{color:var(--dim)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.row{display:flex;gap:.65rem;flex-wrap:wrap;align-items:center}button,.button{font:inherit;font-weight:800;cursor:pointer;color:#111024;background:var(--lime);border:1px solid transparent;border-radius:.75rem;padding:.65rem 1rem;min-height:48px;text-decoration:none;display:inline-flex;justify-content:center;align-items:center;text-align:center}.secondary{color:var(--ink);background:#37315b;border-color:var(--line)}button:disabled{cursor:default;opacity:.68}.choice{justify-content:flex-start;text-align:left;gap:.65rem;background:#382d61;color:var(--ink);min-height:74px;overflow-wrap:anywhere}.choice:nth-child(2n){background:#293966}.choice strong{border-radius:.4rem;background:#0f102e99;padding:.17rem .5rem}.choice.good{background:#355b36;border:2px solid var(--lime)}.choice.picked{outline:3px solid #fff;outline-offset:-3px}.choice.static{cursor:default;opacity:1}.pill{display:inline-block;border-radius:10rem;background:#36305b;padding:.3rem .8rem;margin:.2rem}.code{font-variant-numeric:tabular-nums;font-size:clamp(2.7rem,10vw,6rem);font-weight:950;letter-spacing:.1em;line-height:1.04;color:var(--lime);margin:.2em 0}.qr{display:block;width:clamp(150px,28vw,250px);height:auto;border-radius:.6rem;margin:.8rem 0;background:white}.timer{font-variant-numeric:tabular-nums;min-width:3.5rem;font-weight:900;margin-left:auto}.score{list-style:none;padding:0}.score li{display:flex;justify-content:space-between;background:#30294e;padding:.55rem .85rem;border-radius:.6rem;margin:.35rem 0;gap:1rem;overflow-wrap:anywhere}label{display:block;margin:.65rem 0;font-weight:750}input,textarea{font:inherit;display:block;background:#15132d;color:var(--ink);border:1px solid var(--line);border-radius:.55rem;padding:.55rem .7rem;width:100%;max-width:43rem;margin-top:.22rem}input[type=number]{max-width:8rem}textarea{min-height:13rem}a{color:var(--lime);overflow-wrap:anywhere}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid white;outline-offset:3px}summary{cursor:pointer}.notice{min-height:1.5em;color:#ffd2c5;margin:.6rem 0}hr{border:0;border-top:1px solid var(--line);margin:1.3rem 0}#status:empty{display:none}@media(max-width:520px){main{padding-top:1rem}.home,.answers.player{grid-template-columns:1fr}.choice{min-height:60px}}@media(prefers-reduced-motion:no-preference){button:not(:disabled):hover,.button:hover{filter:brightness(1.13)}}
+ .clockline{margin:1rem 0}.clockline strong{color:var(--ink);font-size:clamp(1.25rem,4vw,2.6rem)}.readnote{margin:.4rem 0 1rem;color:var(--lime);font-weight:750}.track{height:.65rem;border-radius:999px;background:#15132d;overflow:hidden;margin:.4rem 0 1rem}.track span{display:block;width:100%;height:100%;transform-origin:left;background:var(--lime)}.track.urgent span{background:#ffc1ac}.clockline [hidden]{display:none}@media(prefers-reduced-motion:no-preference){.track span{transition:transform .2s linear}}
 </style>
 <header><span class="brand"><b>◉</b> QUIZFUNK</span><nav><button id="home">Startseite</button></nav></header>
 <main><section class="pane" id="app"></section><p class="notice" id="status" role="status"></p></main>
@@ -24,7 +25,7 @@ function join(pref=''){
 }
 async function setup(solo=false){
  const turn=serial; let cfg; try{cfg=await (await fetch('/api/config')).json()}catch{msg('Der Server konnte nicht erreicht werden.');return} if(turn!==serial)return;
- app.innerHTML='<div class="k">Spiel vorbereiten</div><h2>'+(solo?'Solo · Spielmix':'Party · Spielmix')+'</h2><p>Neun Runden: Klassiker, Schätzduell und Bluff. '+(solo?'Knack deinen eigenen Rekord.':'Bis zu zehn Personen. Das erste Handy startet die Runde und spielt mit.')+'</p><form id="setupF"><label>Sekunden pro Frage<input type="number" name="duration" min="8" max="90" value="20" required></label>'+(cfg.protectedHost?'<label>Moderationspasswort<input type="password" name="password" required autocomplete="current-password"></label>':'')+'<details><summary>Eigene Fragen hinzufügen oder ändern</summary><p>Vier Antworten pro Frage. Bei «correct» zählt die erste Antwort als 0, die vierte als 3.</p><label>Fragen als JSON<textarea name="questions" placeholder="Leer lassen für das Beispielquiz"></textarea></label>'+ '<button type="button" class="secondary" id="example">Beispielfragen laden</button></details><hr><button>'+ (solo?'Solo starten':'Raum öffnen') +'</button></form>';
+ app.innerHTML='<div class="k">Spiel vorbereiten</div><h2>'+(solo?'Solo · Spielmix':'Party · Spielmix')+'</h2><p>Acht Runden: Klassiker und Schätzduell. '+(solo?'Knack deinen eigenen Rekord.':'Bis zu zehn Personen. Das erste Handy startet die Runde und spielt mit.')+'</p><form id="setupF"><label>Sekunden pro Frage<input type="number" name="duration" min="8" max="90" value="20" required></label>'+(cfg.protectedHost?'<label>Moderationspasswort<input type="password" name="password" required autocomplete="current-password"></label>':'')+'<details><summary>Eigene Fragen hinzufügen oder ändern</summary><p>Vier Antworten pro Frage. Bei «correct» zählt die erste Antwort als 0, die vierte als 3.</p><label>Fragen als JSON<textarea name="questions" placeholder="Leer lassen für das Beispielquiz"></textarea></label>'+ '<button type="button" class="secondary" id="example">Beispielfragen laden</button></details><hr><button>'+ (solo?'Solo starten':'Raum öffnen') +'</button></form>';
  wire('example',async()=>{try{const r=await fetch('/api/demo');$('setupF').elements.questions.value=JSON.stringify(await r.json(),null,2)}catch{msg('Beispielfragen konnten nicht geladen werden.')}});
  $('setupF').onsubmit=async e=>{e.preventDefault();if(inAttempt)return;const turn=serial;inAttempt=true;e.submitter.disabled=true;const b=Object.fromEntries(new FormData(e.target));try{if(b.questions.trim()){try{b.questions=JSON.parse(b.questions)}catch{throw new Error('Bitte das JSON-Format der Fragen prüfen.')}}else delete b.questions;b.mode='mix';b.solo=solo;b.controllerOnly=true;const d=await api('create',b);if(turn===serial){addresses=d.addresses;sessionStorage.setItem('ad'+d.code,JSON.stringify(addresses));start('host',d.code,d.key)}}catch(e){if(turn===serial)msg(e.message)}finally{if(turn===serial){inAttempt=false;if(e.submitter)e.submitter.disabled=false}}};
 }
@@ -34,10 +35,12 @@ function start(r,c,k=''){
  app.innerHTML='<h2>Verbinde mit dem Quiz …</h2>';refresh();
 }
 function scores(players){return players.length?'<ol class="score">'+players.map((x,i)=>'<li><span>'+(!i||x.score!==players[i-1].score?(i+1):'·')+'. '+esc(x.name)+'</span><strong>'+x.score+' P</strong></li>').join('')+'</ol>':'<p>Noch keine Teilnehmenden.</p>'}
+function isReading(s){return Date.now()+s.offset<s.startsAt}
 function draw(s){
- const signature=JSON.stringify([s.phase,s.i,s.participants,s.answered,s.selected,s.me,s.controls]);if(signature===drawKey)return;const draft=$('typed')?.elements.answer?.value, previous=drawKey?JSON.parse(drawKey):[];drawKey=signature;
- const host=role==='host', screen=role==='screen'||(host&&s.controllerOnly), player=role==='player'||(host&&s.solo&&!s.controllerOnly), controls=s.controllerOnly?s.controls:host, timed=['question','bluff','vote'].includes(s.phase);
- const top='<div class="row"><span class="k">'+(screen?'Spielschirm':controls?'Controller · Spielleitung':esc(s.me||'Dein Controller'))+'</span>'+(timed?'<span class="pill timer" id="timer"></span>':'<span class="pill">Raum '+esc(code)+'</span>')+'</div>';
+ const reading=isReading(s);
+ const signature=JSON.stringify([s.phase,s.i,s.participants,s.answered,s.selected,s.me,s.controls,reading]);if(signature===drawKey)return;const draft=$('typed')?.elements.answer?.value, previous=drawKey?JSON.parse(drawKey):[];drawKey=signature;
+ const host=role==='host', screen=role==='screen'||(host&&s.controllerOnly), player=role==='player'||(host&&s.solo&&!s.controllerOnly), controls=s.controllerOnly?s.controls:host, timed=s.phase==='question';
+ const top='<div class="row"><span class="k">'+(screen?'Spielschirm':controls?'Controller · Spielleitung':esc(s.me||'Dein Controller'))+'</span>'+(timed?'<span class="pill">Raum '+esc(code)+'</span>':'<span class="pill">Raum '+esc(code)+'</span>')+'</div>';
  let view=top;
  if(s.phase==='lobby'){
   const lan=s.publicOrigin?[s.publicOrigin]:addresses.length?addresses:[location.origin], urls=lan.map(a=>a+'/?join='+code);
@@ -51,24 +54,24 @@ function draw(s){
   else view+='<div class="k">Endstand</div><h1>'+(s.participants.length?esc(s.participants[0].name)+(s.participants.filter(x=>x.score===s.participants[0].score).length>1?' & weitere teilen Platz 1!':' gewinnt!'):'Quiz beendet')+'</h1>'+scores(s.participants)+button('finish','Zur Startseite',true);
  }else{
   const q=s.question, closed=s.phase==='result';
-  view+='<p>'+esc(q.mode)+' · '+esc(q.category)+' · Runde '+(s.i+1)+' von '+s.total+'</p><h2>'+(player&&s.controllerOnly?'Dein Controller':esc(q.text))+'</h2>';
-  const locked=!player||closed||s.selected!==undefined;
-  if(s.phase==='bluff'){
-    view+='<p>Erfinde eine falsche Antwort, die überzeugend klingt.</p>';
-    if(player&&!locked)view+='<form id="typed"><label>Dein Bluff<input name="answer" required maxlength="90" autocomplete="off"></label><button>Bluff einreichen</button></form>';
-  }else if(q.type==='estimate'){
+  view+='<p>'+esc(q.mode)+' · '+esc(q.category)+' · Runde '+(s.i+1)+' von '+s.total+'</p><h2>'+esc(q.text)+'</h2>';
+  const locked=!player||closed||reading||s.selected!==undefined;
+  if(timed) view+=reading
+   ? '<p class="readnote" role="status">'+(player?'Erst lesen. Die Eingabe öffnet gleich.':'Lesezeit · Antworten gleich möglich')+'</p>'
+   : '<div class="clockline"><strong id="timer" role="timer" aria-label="Verbleibende Antwortzeit"></strong><div class="track" id="clockbar" aria-hidden="true"><span id="clockfill"></span></div></div>';
+  if(q.type==='estimate'){
     if(closed){view+='<p>Richtig: <strong>'+q.value+' '+esc(q.unit)+'</strong></p><ol class="score">'+q.guesses.map(g=>'<li><span>'+esc(g.name)+'</span><strong>'+g.value+' · '+g.gap+' daneben</strong></li>').join('')+'</ol>';}
     else if(player&&!locked)view+='<form id="typed"><label>Deine Schätzung ('+esc(q.unit)+')<input name="answer" type="number" step="any" inputmode="decimal" required></label><button>Tipp speichern</button></form>';
-    else if(!closed)view+='<p>Schätzung auf dem Handy eingeben.</p>';
+    else if(!closed&&!reading)view+='<p>Schätzung auf dem Handy eingeben.</p>';
   }else{
-    const entries=q.type==='bluff'?(q.ballot||[]):q.options.map((text,id)=>({text,id,truth:q.correct===id,votes:q.counts?.[id]}));
+    const entries=q.options.map((text,id)=>({text,id,truth:q.correct===id,votes:q.counts?.[id]}));
     view+='<div class="grid answers '+(player?'player':'')+'">';
     entries.forEach((opt,i)=>{const inert=locked||opt.own, cl='choice'+(inert?' static':'')+(closed&&opt.truth?' good':'')+(s.selected===opt.id?' picked':'');
-      view+='<button class="'+cl+'" id="a'+opt.id+'"'+(inert?' disabled':'')+'><strong>'+String.fromCharCode(65+i)+'</strong><span>'+(player&&s.controllerOnly&&!closed?'Antwort '+String.fromCharCode(65+i):esc(opt.text))+(opt.own&&!closed?' (dein Bluff)':'')+(closed?(opt.truth?' ✓':opt.author?' · Bluff von '+esc(opt.author):'')+' · '+opt.votes:'')+'</span></button>';});
+      view+='<button class="'+cl+'" id="a'+opt.id+'"'+(inert?' disabled':'')+'><strong>'+String.fromCharCode(65+i)+'</strong><span>'+(player&&s.controllerOnly&&!closed?'Antwort '+String.fromCharCode(65+i):esc(opt.text))+(closed?(opt.truth?' ✓':'')+' · '+opt.votes:'')+'</span></button>';});
     view+='</div>';
   }
   view+='<p>'+s.answered+' von '+s.participants.length+' Eingaben'+(player&&s.selected!==undefined?' · Deine Eingabe ist gespeichert.':'')+'</p>';
-  if(controls)view+=closed?button('next',s.i+1===s.total?'Endstand zeigen':'Nächste Runde'):!s.solo?button('reveal',s.phase==='bluff'?'Abstimmung öffnen':'Jetzt auflösen',true):'';
+  if(controls)view+=closed?button('next',s.i+1===s.total?'Endstand zeigen':'Nächste Runde'):!s.solo&&!reading?button('reveal','Jetzt auflösen',true):'';
   if(closed&&!s.solo&&(!player||!s.controllerOnly))view+='<hr><h2>Zwischenstand</h2>'+scores(s.participants);
 
  }
@@ -76,14 +79,20 @@ function draw(s){
  wire('next',()=>act('control',{action:'next'}));wire('reveal',()=>act('control',{action:'reveal'}));wire('finish',reset);
  if(player){
   for(let i=0;i<12;i++)wire('a'+i,()=>act('answer',{answer:i,i:s.i,phase:s.phase}));
-  if($('typed'))$('typed').onsubmit=e=>{e.preventDefault();const v=new FormData(e.target).get('answer');act('answer',{answer:s.phase==='bluff'?v:Number(v),i:s.i,phase:s.phase})};
+  if($('typed'))$('typed').onsubmit=e=>{e.preventDefault();const v=new FormData(e.target).get('answer');act('answer',{answer:Number(v),i:s.i,phase:s.phase})};
  }
 }
-function tick(){if(['question','bluff','vote'].includes(state?.phase)&&$('timer'))$('timer').textContent=Math.max(0,Math.ceil((state.deadline-(Date.now()+state.offset))/1000))+' s'}
+function tick(){
+ if(!state||!$('timer'))return;
+ const remaining=Math.max(0,state.deadline-(Date.now()+state.offset)), duration=state.deadline-state.startsAt;
+ $('timer').textContent=Math.ceil(remaining/1000)+' s';
+ $('clockfill').style.transform='scaleX('+Math.min(1,remaining/Math.max(1,duration))+')';
+ $('clockbar').classList.toggle('urgent',remaining<=5000);
+}
 function receive(s){s.offset=s.now-Date.now();state=s;draw(s);tick()}
 async function refresh(){if(!role||poll||pending)return;const turn=serial, action=flight;poll=true;try{const s=await api('state',{code,key});if(turn===serial&&action===flight)receive(s)}catch(e){if(turn===serial)msg('Verbindung: '+e.message)}finally{poll=false}}
 async function act(where,extra){if(pending)return;const turn=serial;pending=true;flight++;msg('');try{const s=await api(where,{code,key,...extra});if(turn===serial)receive(s)}catch(e){if(turn===serial)msg(e.message)}finally{if(turn===serial){pending=false;refresh()}}}
-setInterval(refresh,800);setInterval(tick,220);
+setInterval(refresh,800);setInterval(()=>{if(state&&state.phase==='question')draw(state);tick()},200);
 if(params.has('screen'))start('screen',params.get('screen'));
 else if(params.has('host')&&sessionStorage.getItem('host'+params.get('host'))){const c=params.get('host');addresses=JSON.parse(sessionStorage.getItem('ad'+c)||'[]');start('host',c,sessionStorage.getItem('host'+c))}
 else if(params.has('join')){const c=params.get('join'), k=sessionStorage.getItem('player'+c);if(k)start('player',c,k);else join(c)}

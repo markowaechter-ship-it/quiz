@@ -6,9 +6,10 @@ Pixel-Quiz ist eine Gameshow für 1–10 Personen: Klassiker, Schätzduelle, Den
 
 1. npm ci und danach npm start ausführen (Node.js 18+).
 2. «Neues Spiel» wählen, Spielname eingeben, Raum erstellen. Danach Teilnahmelink kopieren oder QR-Code anzeigen. Gäste können auch unter «Mitspielen» den Raumcode eingeben. «Solo spielen» startet direkt.
-3. Grosser Bildschirm (optional): In der Lobby «Spiel auf einem grossen Bildschirm anzeigen» öffnen. Fragen, Timer und Auflösungen sind auch auf den teilnehmenden Geräten sichtbar.
-4. Eigene Fragen und Antwortzeit werden unter «Spieleinstellungen» eingerichtet. Ohne Änderungen gelten 20 Sekunden Antwortzeit.
-5. Nach dem Finale startet die Spielleitung die Revanche mit derselben Gruppe und neuen Fragen. Punkte und Joker werden zurückgesetzt.
+3. Im Mehrspielermodus wählt jede Person vor dem Beitritt einen von 30 Pixelavataren. Der Avatar bleibt bei der Revanche und beim Wiedereinstieg erhalten.
+4. Grosser Bildschirm (optional): In der Lobby «Spiel auf einem grossen Bildschirm anzeigen» öffnen. Fragen, Timer und Auflösungen sind auch auf den teilnehmenden Geräten sichtbar.
+5. Eigene Fragen und Antwortzeit werden unter «Spieleinstellungen» eingerichtet. Ohne Änderungen gelten 20 Sekunden Antwortzeit.
+6. Nach dem Finale startet die Spielleitung die Revanche mit derselben Gruppe und neuen Fragen. Punkte und Joker werden zurückgesetzt.
 
 In «Was tippt die Runde?» erhalten die meistgewählten Antworten Punkte (bei Gleichstand zählen alle Erstplatzierten). Solo wird die Gruppenrunde durch eine zweite Denkfalle ersetzt. Das Finale gibt 200 statt 100 Punkte für eine richtige Antwort.
 

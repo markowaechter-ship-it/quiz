@@ -1,0 +1,302 @@
+[
+  {
+    "id": "animal-frosch-dj",
+    "name": "Quakmeister Bass",
+    "palette": {
+      "#": "#23304F",
+      "a": "#8BE866",
+      "b": "#428C6E",
+      "c": "#FFF4C9",
+      "d": "#BD91FF",
+      "e": "#FF65BB"
+    },
+    "rows": [
+      "................",
+      "....########....",
+      "...#dddddddd#...",
+      "..#dd#....#dd#..",
+      "..#d#aaa.aaa#d#.",
+      ".#dd#c#a#a#c#dd#",
+      ".#d#cc#aaa#cc#d#",
+      ".#d#aaaaaaaaa#d#",
+      "..##eaaaaaaae##.",
+      "...#aaaa#aaaa#..",
+      "...#ab#####ba#..",
+      "....#bbaaaabb#..",
+      ".....######.....",
+      ".....#deed#.....",
+      "......####......",
+      "................"
+    ]
+  },
+  {
+    "id": "animal-pinguin",
+    "name": "Pinguino Galanti",
+    "palette": {
+      "#": "#253054",
+      "a": "#A7C4F1",
+      "b": "#465A86",
+      "c": "#FFF7EF",
+      "d": "#FFCD6A",
+      "e": "#FF6881"
+    },
+    "rows": [
+      "................",
+      "......####......",
+      ".....#aaaa#.....",
+      "....#abaaa#.....",
+      "...#abbabb#.....",
+      "...#c#c##c#.....",
+      "..#bccddccb#....",
+      ".#abccddccba#...",
+      ".#abbccccbba#...",
+      ".#bbceeecbbb#...",
+      "..#bce#ecbb#....",
+      "..#bccccccbb#...",
+      "...#ccccccbb#...",
+      "...#ccccccbb#...",
+      "..##dddddd###...",
+      "...####.####...."
+    ]
+  },
+  {
+    "id": "animal-piratenkatze",
+    "name": "Miez mit Meuterei",
+    "palette": {
+      "#": "#382957",
+      "a": "#FFAE76",
+      "b": "#C7665D",
+      "c": "#FFF3C4",
+      "d": "#E85DF0",
+      "e": "#FFD264"
+    },
+    "rows": [
+      "................",
+      "..##.........##.",
+      "..#b#.......#a#.",
+      "..#ba#######ab#.",
+      "..#aadddddddaa#.",
+      "..#adddddddddd##",
+      "..#a######ddaa#e",
+      "..#a###b#a#caa#.",
+      "..#a###baac#ca#.",
+      "..#a#aaaaaaa#a#.",
+      ".#bbbacc#ccabbb#",
+      "..#aaaac#caaaa#.",
+      "...#bbacccabb#..",
+      "....#bbbbbbbe#..",
+      ".....########...",
+      "................"
+    ]
+  },
+  {
+    "id": "animal-lama",
+    "name": "Lama Drama",
+    "palette": {
+      "#": "#333053",
+      "a": "#FFC9EA",
+      "b": "#D081A3",
+      "c": "#FFF4DB",
+      "d": "#775DF5",
+      "e": "#FFDF52"
+    },
+    "rows": [
+      "................",
+      ".....##....###..",
+      "....#aa#...#a#..",
+      "....#ca#..#ab#..",
+      "....#aa####aa#..",
+      "....#aaaaaaa#...",
+      ".....#c#aa#caa#.",
+      ".....#c#aaaaaaa#",
+      ".....#aaa#####a#",
+      "......#acccccc#.",
+      "......#a###aa#..",
+      "......#aaabb#...",
+      ".....#dddddd#...",
+      ".....#eedddbb#..",
+      "....#abbbeebb#..",
+      "....##########.."
+    ]
+  },
+  {
+    "id": "animal-eulenprof",
+    "name": "Professor Uhu",
+    "palette": {
+      "#": "#263255",
+      "a": "#CCAF75",
+      "b": "#88775F",
+      "c": "#FAF0C7",
+      "d": "#68CCE4",
+      "e": "#FFCB5B"
+    },
+    "rows": [
+      "................",
+      "...##.......##..",
+      "...#a#######a#..",
+      "...#aabaabbaa#..",
+      "..#accccacccca#.",
+      "..#adeedaeedda#.",
+      "..#ddc#dde#cdd#.",
+      "..#dc#cddc#cdd#.",
+      "..#deed#deedda#.",
+      "...#aaaeaaaa#...",
+      "...#abeeeaba#...",
+      "...#bacccabb#...",
+      "..#bbccccabbb#..",
+      "...#bacccabb#...",
+      "...#ee##ee###...",
+      "....####.####..."
+    ]
+  },
+  {
+    "id": "animal-raketenschnecke",
+    "name": "Turbo-Turbo-Schneck",
+    "palette": {
+      "#": "#253855",
+      "a": "#84E9C3",
+      "b": "#3B9B92",
+      "c": "#B7F5FA",
+      "d": "#F8A354",
+      "e": "#F65EAE"
+    },
+    "rows": [
+      "................",
+      "...........#..#.",
+      "..........#c##c#",
+      "....###....#a#a#",
+      "...#ddd#...#a#..",
+      "..#dded#..#aa#..",
+      ".#eddedd###aa#..",
+      ".#eddedd#acaca#.",
+      "..#eddd#aaaa##..",
+      "..#edd#aaaaaaa#.",
+      ".#d#aaaaaaaabb#.",
+      "#e#baaaabbbb#...",
+      ".#d##########...",
+      "#e#....#e#......",
+      ".#.......#......",
+      "................"
+    ]
+  },
+  {
+    "id": "animal-capybara",
+    "name": "Capy mit Zitrus",
+    "palette": {
+      "#": "#332B50",
+      "a": "#D8A176",
+      "b": "#A97165",
+      "c": "#FBF2D3",
+      "d": "#FFAA4E",
+      "e": "#6DE8AC"
+    },
+    "rows": [
+      "................",
+      "........#e#.....",
+      ".......#ddd#....",
+      ".......#dcd#....",
+      ".......#ddd#....",
+      "...##..#####....",
+      "..#ab##aaaa###..",
+      "..#aabaaaaaaa#..",
+      "..#aaa#aaa#aaa#.",
+      "..#baacaacaaaa#.",
+      "...#aaaaaa#aaa#.",
+      "....#abaaaaa#ba#",
+      "....#baaacaabbb#",
+      ".....##########.",
+      "......#b#..#b#..",
+      "................"
+    ]
+  },
+  {
+    "id": "animal-chefratte",
+    "name": "Pfannen-Ratte",
+    "palette": {
+      "#": "#293251",
+      "a": "#AFA8EF",
+      "b": "#73699C",
+      "c": "#FAF5EE",
+      "d": "#F393BE",
+      "e": "#FF5757"
+    },
+    "rows": [
+      "................",
+      "......#####.....",
+      ".....#ccccc#....",
+      "...##ccccc##....",
+      "...#cccccccc#...",
+      "...#cbcccbcc#...",
+      "....#cccccc#....",
+      ".####cccc####...",
+      ".#ab########ab#.",
+      ".#daa#aa#aaaad#.",
+      "..#aaaaaaacaaa#.",
+      "..#abaa#d#abbb#.",
+      "...#aaadaadbaa#.",
+      "....#bb####bb#..",
+      ".....#eeeeee#...",
+      "......######...."
+    ]
+  },
+  {
+    "id": "animal-okto",
+    "name": "Okto Opa",
+    "palette": {
+      "#": "#302854",
+      "a": "#FF8EB3",
+      "b": "#C55EA5",
+      "c": "#FFF5E1",
+      "d": "#71D5E6",
+      "e": "#FFDC73"
+    },
+    "rows": [
+      "................",
+      "......#####.....",
+      ".....#aaaaa#....",
+      "....#abbbaaa#...",
+      "...#abaaaaaaa#..",
+      "...#acccaaccca#.",
+      "..#aeed###deea#.",
+      "..#d#cdd#dc#da#.",
+      "..#deed##deeaa#.",
+      "...#aa##aaaab#..",
+      "..###cccccabb#..",
+      ".#aa#c#c#aaaab#.",
+      ".#ab#a#a#abbab#.",
+      ".#ba#d#d#ba#ba#.",
+      "..##.###.##.##..",
+      "................"
+    ]
+  },
+  {
+    "id": "animal-hutbiene",
+    "name": "Sir Summsebrumm",
+    "palette": {
+      "#": "#24304A",
+      "a": "#FFE268",
+      "b": "#BB8C61",
+      "c": "#FAF5DE",
+      "d": "#8BD8FF",
+      "e": "#B483FF"
+    },
+    "rows": [
+      "................",
+      ".....######.....",
+      ".....#eeaa#.....",
+      ".....#eeee#.....",
+      "....#eeeeee#....",
+      "...##########...",
+      "...#aaaaaaa#....",
+      "..#a#caa#ca#....",
+      ".#addaaddaad##..",
+      ".#dda###aaddd#..",
+      ".#dd#aaa#ddaa#..",
+      "..###abb##ab##..",
+      "....#bbbbaa#....",
+      ".....#aaaa#.....",
+      "......#bb#......",
+      ".......##......."
+    ]
+  }
+]

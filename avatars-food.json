@@ -1,0 +1,302 @@
+[
+  {
+    "id": "food-disco-toast",
+    "name": "Disco-Toast",
+    "palette": {
+      "#": "#361C3F",
+      "a": "#FFC877",
+      "b": "#BC603B",
+      "c": "#FFF1B4",
+      "d": "#3CFCE1",
+      "e": "#FF71BB"
+    },
+    "rows": [
+      "..............e.",
+      ".............ece",
+      "...#########..e.",
+      "..##bbbbbbbb#...",
+      ".##baaaaaaaab#..",
+      ".#baaccccccaab#.",
+      ".#baaaaaaaaaab#.",
+      ".##b########b##.",
+      "..###ddbbdd###..",
+      "...##########...",
+      "...#beaaa#ae#...",
+      "...#baa###ab#...",
+      "...#baaaaaab#...",
+      "...#bbbbbbbb#...",
+      "...##########...",
+      "................"
+    ]
+  },
+  {
+    "id": "food-angry-pickle",
+    "name": "Gurke auf Krawall",
+    "palette": {
+      "#": "#253349",
+      "a": "#A9ED52",
+      "b": "#50A34A",
+      "c": "#E9FFD4",
+      "d": "#D6FF62",
+      "e": "#FF9F57"
+    },
+    "rows": [
+      "................",
+      "......###....e.e",
+      "....###ab##...e.",
+      "....#adaab##...e",
+      "...#bdaabab##...",
+      "ee.#aabaaabb#...",
+      "e.#bd#aaaa#b#...",
+      "..#baa#aa#ab#...",
+      "..#ba#caac#b#...",
+      "..#baaaaaabb#...",
+      "..#baaaa##b##...",
+      "..#bada#abb#....",
+      "..#baaaaabb#....",
+      "...#baadbb##....",
+      "....#bbbb##.....",
+      "....######......"
+    ]
+  },
+  {
+    "id": "food-ninja-donut",
+    "name": "Donut im Tarnmodus",
+    "palette": {
+      "#": "#311C4D",
+      "a": "#FB82BC",
+      "b": "#BF456F",
+      "c": "#FFF7DB",
+      "d": "#44ECD9",
+      "e": "#FFC45E"
+    },
+    "rows": [
+      "................",
+      "................",
+      "......####......",
+      "....#aaaaa##....",
+      "...aacccceca#...",
+      "..#aeaaaaaaea#.d",
+      ".#aaaaaaaaaaabd.",
+      ".############ddd",
+      ".##bcc#..#ccb##.",
+      ".######..####d#.",
+      ".#baea####aabbd.",
+      "..#bbaaaaabeb#.d",
+      "...#bbebbbbb#...",
+      "....#abbbba#....",
+      "......####......",
+      "................"
+    ]
+  },
+  {
+    "id": "food-popcorn-party",
+    "name": "Popcorn-Panik",
+    "palette": {
+      "#": "#3A2249",
+      "a": "#FFE39A",
+      "b": "#D88956",
+      "c": "#FFF9E6",
+      "d": "#EC5D87",
+      "e": "#FFD262"
+    },
+    "rows": [
+      "................",
+      ".......#e#..#...",
+      "...####caa#cc#..",
+      "..#caaaaacaccc..",
+      ".#aaabaaaaaaca#.",
+      "..#aac##baaaaa#.",
+      "...###..#aabaa#.",
+      ".##############.",
+      ".#ddccdddccddd#.",
+      "..#d##dddc##dd..",
+      "..#d##dddc##d#..",
+      "..#edcc##ccde#..",
+      "..##dcc##cddd#..",
+      "...#dccdccdd#...",
+      "...##########...",
+      "................"
+    ]
+  },
+  {
+    "id": "food-eis-schreck",
+    "name": "Eis in Aufruhr",
+    "palette": {
+      "#": "#34274F",
+      "a": "#8DF7FB",
+      "b": "#429BCC",
+      "c": "#E8FFFE",
+      "d": "#FFBC6F",
+      "e": "#FF639E"
+    },
+    "rows": [
+      "................",
+      "......#####..e..",
+      "....#accaaa##.e.",
+      "....acaaaaaa#.e.",
+      "...#ca#aaa#ab#.e",
+      "...#aacaaacab#..",
+      "...#bea##aaeb#..",
+      "....#aa##aab#...",
+      "....#aabbaa##...",
+      ".....aa####d....",
+      ".....##ddd##....",
+      ".....#d#d#d.....",
+      "......#d#d#.....",
+      "......##dd......",
+      "......##d#......",
+      ".......##......."
+    ]
+  },
+  {
+    "id": "food-salsa-beere",
+    "name": "Salsa-Erdbeere",
+    "palette": {
+      "#": "#3C2450",
+      "a": "#FF547D",
+      "b": "#B63267",
+      "c": "#FFF5CA",
+      "d": "#9EE752",
+      "e": "#FFBD47"
+    },
+    "rows": [
+      "........#.......",
+      "........#d......",
+      "...###.#d#..#...",
+      "....dd##dd#dd...",
+      "....##dd#dd#...e",
+      ".e.##a####ab#.ee",
+      "ee.#aeaaaaeab#..",
+      "..#baa#aaaaab#..",
+      "..#ba#a#aa#ab#..",
+      "...#eaaaaace#...",
+      "...#baaa##ab#...",
+      "....#beaaab#....",
+      "....#baaaeb#....",
+      ".....#baeb#.....",
+      "......####......",
+      "................"
+    ]
+  },
+  {
+    "id": "food-kaese-schlau",
+    "name": "Käse mit Plan",
+    "palette": {
+      "#": "#3F2A43",
+      "a": "#FFC758",
+      "b": "#D28645",
+      "c": "#FFFAD8",
+      "d": "#FFC977",
+      "e": "#F58377"
+    },
+    "rows": [
+      "................",
+      "................",
+      ".........###....",
+      "........#cc##...",
+      "......##ccbc##..",
+      ".....#cccbccc#..",
+      "...##ccdbccbbc#.",
+      "..#ccbccccccaa#.",
+      ".#acbcccaa##aa#.",
+      ".#aaaa##aaaeaa#.",
+      ".#aaaaeaaa#bbb#.",
+      ".#abbbbb##bbbb#.",
+      "..#bbbbbbb#####.",
+      "...#######......",
+      "................",
+      "................"
+    ]
+  },
+  {
+    "id": "food-birne-monokel",
+    "name": "Herr Birn von Fein",
+    "palette": {
+      "#": "#253345",
+      "a": "#CFF272",
+      "b": "#86A451",
+      "c": "#FFFDE2",
+      "d": "#AF7754",
+      "e": "#62DFFC"
+    },
+    "rows": [
+      "......#dd.......",
+      "......#dd.......",
+      "......#dd.......",
+      ".....##bb#......",
+      "....#bcaabb#....",
+      "....#caaaab#....",
+      "....baaaaabb....",
+      "....#caaaabb....",
+      "...#caaa#e#bb...",
+      "..##ca##eca#b#..",
+      "..#aaa##aaeebb..",
+      "..##aaaa#e#be#..",
+      "..##aa###aabe#..",
+      "...##aaaaabb#...",
+      "....###bbb##....",
+      "................"
+    ]
+  },
+  {
+    "id": "food-taco-schnarch",
+    "name": "Taco schnarcht",
+    "palette": {
+      "#": "#3B254C",
+      "a": "#FFBC57",
+      "b": "#C4784F",
+      "c": "#FFF4C5",
+      "d": "#82E478",
+      "e": "#FF7782"
+    },
+    "rows": [
+      "................",
+      "............ccc.",
+      ".............c..",
+      ".....#######ccc.",
+      "....##dddded#...",
+      "...##dedddddde..",
+      "..##dddbbbdddd#.",
+      ".##edbbcaacbdd#.",
+      ".#ddbbcaaaaacdc.",
+      ".#dbbaa#aa#aabd#",
+      "##dcaa#a##a#abd#",
+      "#dbaaeaaaaaaaed#",
+      ".#baaaaaa#dddd##",
+      "..##c##########.",
+      "................",
+      "................"
+    ]
+  },
+  {
+    "id": "food-ramen-giggel",
+    "name": "Ramen kichert",
+    "palette": {
+      "#": "#302346",
+      "a": "#FF6388",
+      "b": "#A74879",
+      "c": "#FFF6B6",
+      "d": "#FFC063",
+      "e": "#55E5C5"
+    },
+    "rows": [
+      "............e...",
+      "...........e.ee.",
+      "..........e.e..e",
+      ".....######e..e.",
+      "...##cddccd##e..",
+      "..#ccdccbdccd#..",
+      ".#ddcbdbddbdcd#.",
+      ".##############.",
+      "..aaa#aaaaa#ab#.",
+      "..#a#a#aaa#a##..",
+      "..#bada###adb#..",
+      "...#aaa#ccbb#...",
+      "....bbbbbbb##...",
+      "....########....",
+      "................",
+      "................"
+    ]
+  }
+]

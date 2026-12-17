@@ -24,6 +24,46 @@ const app=document.querySelector('#app'), notice=document.querySelector('#status
 const leadKey=new URLSearchParams(location.hash.slice(1)).get('leitung')||'';if(leadKey)history.replaceState(null,'',location.pathname+location.search);
 let role='', code='', key='', addresses=[], state=null, drawKey='', serial=0, flight=0, poll=false, pending=false, inAttempt=false;
 const defaultDuration=20;
+const avatarCatalog=/* avatar catalog */[];
+function findAvatar(id){return avatarCatalog.find(a=>a.id===id);}
+function avatarImg(id){
+ const a=findAvatar(id);
+ return a?'<img class="pixel-avatar" src="/avatar/'+esc(a.id)+'.svg" width="40" height="40" alt="" decoding="async">':'';
+}
+function avatarField(){
+ return '<fieldset class="avatar-field"><legend>Pixelavatar <span>(Pflicht)</span></legend><input type="hidden" name="avatar" id="avatar-choice" value=""><div class="avatar-field-row"><span id="avatar-preview" aria-live="polite">Noch keiner ausgewählt</span><button type="button" class="secondary" id="avatar-open">Avatar auswählen</button></div></fieldset><dialog class="quiz-dialog avatar-dialog" id="avatar-dialog" aria-labelledby="avatar-title"><div class="avatar-dialog-top"><h2 id="avatar-title">Wähle deinen Pixelavatar</h2><button type="button" class="secondary" id="avatar-close">Schliessen</button></div><p class="entry-note">30 Figuren in drei Gruppen. Tippe auf deine Lieblingsfigur.</p><div class="avatar-groups" role="group" aria-label="Avatargruppen" id="avatar-groups"></div><div class="avatar-grid" id="avatar-grid"></div></dialog>';
+}
+function avatarOptions(group,selected){
+ return avatarCatalog.filter(a=>a.group===group).map(a=>'<button type="button" class="avatar-tile secondary" data-avatar="'+esc(a.id)+'" aria-pressed="'+(a.id===selected)+'">'+avatarImg(a.id)+'<span>'+esc(a.name)+'</span></button>').join('');
+}
+function wireAvatarPicker(){
+ const field=$('avatar-choice'),dialog=$('avatar-dialog'),groups=$('avatar-groups'),grid=$('avatar-grid'),preview=$('avatar-preview');
+ if(!field||!dialog||!groups||!grid||!preview)return;
+ const labels=[...new Set(avatarCatalog.map(a=>a.group))];
+ let group=labels[0];
+ const draw=()=>{
+  groups.innerHTML=labels.map(label=>'<button type="button" class="secondary" data-group="'+esc(label)+'" aria-pressed="'+(label===group)+'">'+esc(label)+'</button>').join('');
+  grid.innerHTML=avatarOptions(group,field.value);
+ };
+ groups.onclick=e=>{
+  const newer=e.target.closest?.('[data-group]')?.dataset.group;if(!labels.includes(newer))return;
+  group=newer;draw();[...groups.querySelectorAll('[data-group]')].find(n=>n.dataset.group===newer)?.focus();
+ };
+ grid.onclick=e=>{
+  const chosen=findAvatar(e.target.closest?.('[data-avatar]')?.dataset.avatar);if(!chosen)return;
+  field.value=chosen.id;
+  preview.innerHTML=avatarImg(chosen.id)+'<strong>'+esc(chosen.name)+'</strong>';
+  $('avatar-open').textContent='Avatar wechseln';dialog.close();$('avatar-open').focus();msg('');
+ };
+ wire('avatar-open',()=>{group=findAvatar(field.value)?.group||group;draw();dialog.showModal?.();});
+ wire('avatar-close',()=>dialog.close());
+}
+function requireAvatar(form){
+ if(findAvatar(form.elements.avatar?.value))return true;
+ if($('avatar-open'))$('avatar-open').click();
+ return false;
+}
+
 const resumeKey='pixel-quiz-last-room';
 let fails=0,resumeAt=0,scoreFrame=0,lastPresentation='',lastQuestion=null;
 function storage(area,method,...args){try{return (area==='tab'?sessionStorage:localStorage)[method](...args);}catch{return null;}}
@@ -112,17 +152,17 @@ function home(pref=''){
 function join(pref='', pairingKey=''){
  skin('controller','join');
  const fromLink=/^[0-9]{6}$/.test(pref),last=!pairingKey&&fromLink?resumeTicket(pref):null;
- app.innerHTML='<div class="entry-panel"><h1>'+(pairingKey?'Spielleitung übernehmen':'Mitspielen')+'</h1><form id="joinF">'+(fromLink?'<p class="entry-note">Raum <strong>'+esc(pref)+'</strong></p><input type="hidden" name="code" value="'+esc(pref)+'">':'<label>Raumcode<input name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 Ziffern" value="'+esc(pref)+'"></label>')+'<label>Dein Spielname<input name="name" required maxlength="22" autocomplete="nickname" placeholder="z. B. Alex"></label><button>Beitreten</button></form>'+(last?'<p>'+button('resume-join','Fortsetzen als '+esc(last.name),true)+'</p>':'')+'</div>';
+ app.innerHTML='<div class="entry-panel"><h1>'+(pairingKey?'Spielleitung übernehmen':'Mitspielen')+'</h1><form id="joinF">'+(fromLink?'<p class="entry-note">Raum <strong>'+esc(pref)+'</strong></p><input type="hidden" name="code" value="'+esc(pref)+'">':'<label>Raumcode<input name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 Ziffern" value="'+esc(pref)+'"></label>')+'<label>Dein Spielname<input name="name" required maxlength="22" autocomplete="nickname" placeholder="z. B. Alex"></label>'+avatarField()+'<button>Beitreten</button></form>'+(last?'<p>'+button('resume-join','Fortsetzen als '+esc(last.name),true)+'</p>':'')+'</div>';
  if(last)wire('resume-join',()=>start('player',last.code,last.key));
- fitPage();
- $('joinF').onsubmit=async e=>{e.preventDefault();if(inAttempt)return;const turn=serial;inAttempt=true;e.submitter.disabled=true;try{const input=Object.fromEntries(new FormData(e.target));if(pairingKey)input.pairKey=pairingKey;const d=await api('join',input);if(turn===serial)start('player',d.code,d.key)}catch(e){if(turn===serial)msg(e.message)}finally{if(turn===serial){inAttempt=false;if(e.submitter)e.submitter.disabled=false}}};
+ wireAvatarPicker();fitPage();
+ $('joinF').onsubmit=async e=>{e.preventDefault();if(inAttempt||!requireAvatar(e.target))return;const turn=serial;inAttempt=true;e.submitter.disabled=true;try{const input=Object.fromEntries(new FormData(e.target));if(pairingKey)input.pairKey=pairingKey;const d=await api('join',input);if(turn===serial)start('player',d.code,d.key)}catch(e){if(turn===serial)msg(e.message)}finally{if(turn===serial){inAttempt=false;if(e.submitter)e.submitter.disabled=false}}};
 }
 function setup(){
  skin('controller','setup');side();
- app.innerHTML='<div class="entry-panel"><h1>Neues Spiel</h1><p>Erstelle einen Raum. Danach kannst du den Link teilen oder einen QR-Code zeigen.</p><form id="setupF"><label>Dein Spielname<input name="name" maxlength="22" autocomplete="nickname" placeholder="z. B. Alex" required></label><button type="submit">Raum erstellen</button><p class="entry-note">8 Runden · 20 Sekunden Antwortzeit pro Frage</p><details class="entry-extra"><summary>Spieleinstellungen</summary><label>Antwortzeit in Sekunden<input type="number" name="duration" min="8" max="90" value="20"></label><details><summary>Eigene Fragen (JSON)</summary><p>Vier Antworten pro Frage. Der Index der richtigen Antwort beginnt bei 0.</p><label>Fragen als JSON<textarea name="questions" placeholder="Leer lassen für den Gameshow-Mix"></textarea></label><button type="button" class="secondary" id="example">Beispielfragen laden</button></details></details></form></div>';
- fitPage();
+ app.innerHTML='<div class="entry-panel"><h1>Neues Spiel</h1><p>Erstelle einen Raum. Danach kannst du den Link teilen oder einen QR-Code zeigen.</p><form id="setupF"><label>Dein Spielname<input name="name" maxlength="22" autocomplete="nickname" placeholder="z. B. Alex" required></label>'+avatarField()+'<button type="submit">Raum erstellen</button><p class="entry-note">8 Runden · 20 Sekunden Antwortzeit pro Frage</p><details class="entry-extra"><summary>Spieleinstellungen</summary><label>Antwortzeit in Sekunden<input type="number" name="duration" min="8" max="90" value="20"></label><details><summary>Eigene Fragen (JSON)</summary><p>Vier Antworten pro Frage. Der Index der richtigen Antwort beginnt bei 0.</p><label>Fragen als JSON<textarea name="questions" placeholder="Leer lassen für den Gameshow-Mix"></textarea></label><button type="button" class="secondary" id="example">Beispielfragen laden</button></details></details></form></div>';
+ wireAvatarPicker();fitPage();
  wire('example',async()=>{try{const r=await fetch('/api/demo');$('setupF').elements.questions.value=JSON.stringify(await r.json(),null,2)}catch{msg('Beispielfragen konnten nicht geladen werden.')}});
- $('setupF').onsubmit=e=>{e.preventDefault();openGame(Object.fromEntries(new FormData(e.target)),e.submitter)};
+ $('setupF').onsubmit=e=>{e.preventDefault();if(requireAvatar(e.target))openGame(Object.fromEntries(new FormData(e.target)),e.submitter)};
 }
 async function openGame(input,trigger){
  if(inAttempt)return;
@@ -142,7 +182,7 @@ function start(r,c,k=''){
  history.replaceState(null,'','/?'+new URLSearchParams({[r==='player'?'join':r]:c}));
  app.innerHTML='<h2>Verbinde mit dem Quiz …</h2>';refresh();
 }
-function scores(players){return players.length?'<ol class="score">'+players.map((x,i)=>'<li><span>'+(!i||x.score!==players[i-1].score?(i+1):'·')+'. '+esc(x.name)+'</span><strong>'+x.score+' P</strong></li>').join('')+'</ol>':'<p>Noch keine Teilnehmenden.</p>'}
+function scores(players){return players.length?'<ol class="score">'+players.map((x,i)=>'<li><span class="with-avatar">'+avatarImg(x.avatar)+(!i||x.score!==players[i-1].score?(i+1):'·')+'. '+esc(x.name)+'</span><strong>'+x.score+' P</strong></li>').join('')+'</ol>':'<p>Noch keine Teilnehmenden.</p>'}
 const fmt=new Intl.NumberFormat('de-CH',{maximumFractionDigits:3});
 const arcadeImg=(icon,cls='')=>'<img class="'+cls+'" src="/arcade/'+icon+'.png" alt="" aria-hidden="true">';
 function podium(players){
@@ -331,7 +371,7 @@ function draw(s,before){
   if(screen&&!s.solo)view+='<p>Scanne den QR-Code oder <a href="'+esc(urls[0])+'">öffne den Teilnahmelink</a>.</p>';
   if(screen&&s.solo)view+='<p>Handy verbunden. Starte das Solospiel am Handy.</p>';
   if(player&&!controls)view+='<p>Die Spielleitung startet gleich.</p>';
-  view+='<div class="roster"><div class="roster-head">'+s.participants.length+' '+(s.participants.length===1?'Person ist':'Personen sind')+' dabei</div>'+s.participants.map(x=>'<span class="pill">'+esc(x.name)+'</span>').join('')+'</div>';
+  view+='<div class="roster"><div class="roster-head">'+s.participants.length+' '+(s.participants.length===1?'Person ist':'Personen sind')+' dabei</div>'+s.participants.map(x=>'<span class="pill with-avatar">'+avatarImg(x.avatar)+esc(x.name)+'</span>').join('')+'</div>';
   const banana=bananaStage(s,player);
   view+=bananaNotice(s);
   view+=pactNotice(s,player);
@@ -348,7 +388,7 @@ function draw(s,before){
  }else{
   const q=s.question, closed=s.phase==='result';
   const mine=player?s.participants.find(x=>x.name===s.me):null;
-  view='<div class="round-meta"><span>Frage '+(s.i+1)+' von '+s.total+'</span><b>'+esc(q.mode)+'</b>'+(mine?'<span id="live-points">'+fmt.format(mine.score)+' Punkte</span>':'')+'</div><div class="round-content">'+ladderStage(s);
+  view='<div class="round-meta"><span>Frage '+(s.i+1)+' von '+s.total+'</span><b>'+esc(q.mode)+'</b>'+(mine?'<span class="with-avatar">'+avatarImg(mine.avatar)+'<span id="live-points">'+fmt.format(mine.score)+' Punkte</span></span>':'')+'</div><div class="round-content">'+ladderStage(s);
   view+='<h2 class="question">'+esc(q.text)+'</h2>';
   if(s.retry?.active)view+='<p class="trio-notice retry-callout" role="status"><strong>Zweite Chance!</strong> Kein erster Tipp war richtig. Jetzt habt ihr 5 Sekunden für einen neuen Tipp. Richtig gibt +50 Punkte.</p>';
   if(!closed&&q.cue)view+='<p class="show-cue"><b>PIXEL</b> '+esc(q.cue)+'</p>';

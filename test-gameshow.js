@@ -6,7 +6,7 @@ const port=18789, game=spawn(process.execPath,[__dirname+'/server.js'],{
 });
 const ready=new Promise((resolve,reject)=>{game.stdout.once('data',resolve);game.once('exit',c=>reject(Error('Server exited '+c)))});
 async function api(path,data,status=200){
- const r=await fetch('http://127.0.0.1:'+port+'/api/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
+ const r=await fetch('http://127.0.0.1:'+port+'/api/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(path==='join'||path==='create'&&data.remote?{avatar:require('./avatars').catalog[0].id,...data}:data)});
  const j=await r.json();assert.equal(r.status,status,JSON.stringify(j));return j;
 }
 const control=(h,action,status)=>api('control',{...h,action},status);

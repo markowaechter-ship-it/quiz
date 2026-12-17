@@ -1,0 +1,302 @@
+[
+  {
+    "id": "object-robot",
+    "name": "Blechbert",
+    "palette": {
+      "#": "#152542",
+      "a": "#66BAC5",
+      "b": "#307382",
+      "c": "#FFF5B0",
+      "d": "#B5EEF4",
+      "e": "#FD706C"
+    },
+    "rows": [
+      "............ee..",
+      ".....#d#....#e#.",
+      ".....#d#........",
+      "...##########...",
+      "..#baaaaaaaad#..",
+      "..#addaaaaaad#..",
+      ".##a#cca#ccaa##.",
+      ".#da#cca#ccaa##.",
+      ".#daaaaaaaaab##.",
+      ".##aabdddabaa##.",
+      "..#aa#e#e#aa#...",
+      "..#baaaaaaab#...",
+      "...##########...",
+      "...#dd#..#dd#...",
+      "...####..####...",
+      "................"
+    ]
+  },
+  {
+    "id": "object-ghost",
+    "name": "Buhbert",
+    "palette": {
+      "#": "#313056",
+      "a": "#EEE4FF",
+      "b": "#A8A4D9",
+      "c": "#FFFFFF",
+      "d": "#62588E",
+      "e": "#FB8DBF"
+    },
+    "rows": [
+      "................",
+      ".....#####......",
+      "....#cccaa#.....",
+      "...#ccaaaab#....",
+      "..#caaaaaab#....",
+      "..#aadadaab#....",
+      "..#aadaddaab#...",
+      ".#cadcdaaaab#...",
+      ".#aaeaadaabaa#..",
+      "..#aaaadaaaaba#.",
+      "..#abaaaaaabab#.",
+      "...#abaaaaaabb#.",
+      "..#ab#abb##ab#..",
+      "..##.###..###...",
+      ".............e..",
+      "................"
+    ]
+  },
+  {
+    "id": "object-ufo",
+    "name": "Ufo Ueli",
+    "palette": {
+      "#": "#172340",
+      "a": "#98B9E8",
+      "b": "#5262A4",
+      "c": "#F2FCFF",
+      "d": "#84FBC4",
+      "e": "#FC7DB6"
+    },
+    "rows": [
+      "................",
+      ".......#........",
+      "......#d#.......",
+      ".....#dddc#.....",
+      "....#dcddd##....",
+      "....#dd#d#d#....",
+      "...##ddddddc##..",
+      ".##aaaaaaacaaa#.",
+      "#aabaaeaaeaaba#.",
+      "#aaaaaaaacaaaa#.",
+      ".##b#b#b#b#b###.",
+      "...##d#d#d#d#...",
+      ".....#d#.#d#....",
+      ".....ad...da....",
+      "....ba.....ab...",
+      "................"
+    ]
+  },
+  {
+    "id": "object-knight",
+    "name": "Pömpel-Paladin",
+    "palette": {
+      "#": "#352642",
+      "a": "#A0DEF0",
+      "b": "#47748E",
+      "c": "#FFFFDF",
+      "d": "#D57295",
+      "e": "#FFD674"
+    },
+    "rows": [
+      "................",
+      ".........###....",
+      ".........#a#....",
+      ".........#a#....",
+      ".....#####a#....",
+      "...##caaa#####..",
+      "..#caaaaab#dd#..",
+      "..#aaaabb#dddd#.",
+      ".#a#####ab#ee#..",
+      ".#adccdab#......",
+      ".#adccdab#......",
+      "..#aaaaab#......",
+      "...#bab##de#....",
+      "...#bab#ddee#...",
+      "..##abb#deed#...",
+      "..#######dd#...."
+    ]
+  },
+  {
+    "id": "object-alarm",
+    "name": "Weck-Waldi",
+    "palette": {
+      "#": "#42233E",
+      "a": "#FFB872",
+      "b": "#E76F6E",
+      "c": "#FFF2CC",
+      "d": "#74678A",
+      "e": "#57E7D1"
+    },
+    "rows": [
+      "..###......###..",
+      ".#aa#....#aa#...",
+      ".#aa#a##a#aa#...",
+      "..##aaacaaa##...",
+      "...#acccccca#...",
+      "..#accc#cccca#..",
+      "..#acc##cccca#..",
+      "..#accc###cca#..",
+      "..#acccccccca#..",
+      "..#acecccccca#..",
+      "..#acc##cecca#..",
+      "...#acccccca#...",
+      "...##aaaaab##...",
+      "..#db##.##bd#...",
+      "..###.....###...",
+      "................"
+    ]
+  },
+  {
+    "id": "object-tv",
+    "name": "Röhren-Rita",
+    "palette": {
+      "#": "#24273E",
+      "a": "#D58BF5",
+      "b": "#805592",
+      "c": "#E2FECC",
+      "d": "#4C8CB8",
+      "e": "#FF8B84"
+    },
+    "rows": [
+      "....#......#....",
+      ".....#c..c#.....",
+      "......#cc#......",
+      "..############..",
+      ".#aacaacaaaaab#.",
+      ".#acdddddddaab#.",
+      ".#acdcdddcdaeb#.",
+      ".#acddcdcdcaab#.",
+      ".#acdddddcdaeb#.",
+      ".#acdcddccdaab#.",
+      ".#acdddddddaab#.",
+      ".#aaaaaaaaaaab#.",
+      "..############..",
+      "...#bb#..#bb#...",
+      "...####..####...",
+      "................"
+    ]
+  },
+  {
+    "id": "object-toast",
+    "name": "Toast-Toni",
+    "palette": {
+      "#": "#492F4C",
+      "a": "#FCCB83",
+      "b": "#DA805A",
+      "c": "#FFFADF",
+      "d": "#D3D0F6",
+      "e": "#FF7779"
+    },
+    "rows": [
+      "................",
+      "...#######......",
+      "..#cccccca#.....",
+      ".#ccacccaaa#....",
+      ".#caacaaaba#....",
+      "..#aa#aa#ba#....",
+      "..#aeaaaaea#....",
+      "..#aa###aba#....",
+      ".#############..",
+      "#dcdddddcdce##..",
+      "#dddddddddda##..",
+      "#dd#ddddcdda##..",
+      "#dddddddddab##..",
+      ".#############..",
+      "..#bb#....#bb#..",
+      "..####....####.."
+    ]
+  },
+  {
+    "id": "object-boot",
+    "name": "Matsch-Marta",
+    "palette": {
+      "#": "#243A37",
+      "a": "#A0EB75",
+      "b": "#48965F",
+      "c": "#F5FFD6",
+      "d": "#73BEEE",
+      "e": "#F9A5B4"
+    },
+    "rows": [
+      "................",
+      "..#######.......",
+      ".#caacaaa#......",
+      ".#abbaabb#......",
+      ".#acaaaaa#......",
+      "..#aacaab#......",
+      "..#aa#c#b#......",
+      "..#aaaaab#......",
+      "..#abaeab#......",
+      "..#ababa#.......",
+      "..#ababa#####...",
+      "..#abaaaaaacaa#.",
+      "..#aaabbbbaaaab#",
+      "..#dddddddddddb#",
+      "...###bb##bb####",
+      "....db..db..db.."
+    ]
+  },
+  {
+    "id": "object-carton",
+    "name": "Milch-Manni",
+    "palette": {
+      "#": "#333050",
+      "a": "#F2F0DB",
+      "b": "#8BA5D4",
+      "c": "#FFFFFF",
+      "d": "#5E9DEC",
+      "e": "#FB7592"
+    },
+    "rows": [
+      ".......####.....",
+      ".....##dd#e#....",
+      "....#aaaaada#...",
+      "...#aaaa#dda#...",
+      "..#aaaacddaa#...",
+      "..#aaaaacaaab#..",
+      "..#caa#aaa#ab#..",
+      "..#caacaaa#ab#..",
+      "..#cadddaaade#..",
+      "..#cacdeccaab#..",
+      "..#cacccdaaab#..",
+      "..#caadddaaab#..",
+      "..#ddaaaaaaab#..",
+      "..##dbaaaabb##..",
+      "...############.",
+      "................"
+    ]
+  },
+  {
+    "id": "object-cassette",
+    "name": "Kassetten-Käthi",
+    "palette": {
+      "#": "#35273B",
+      "a": "#F37FA5",
+      "b": "#AC497C",
+      "c": "#FFF0C8",
+      "d": "#75F1CF",
+      "e": "#FCD764"
+    },
+    "rows": [
+      "................",
+      "...........#ee#.",
+      "..........#e##..",
+      ".........#e#....",
+      "..##########....",
+      ".#caaaaaaaaa##..",
+      "#caaacccaaaab##.",
+      "#aaddccddaaab##.",
+      "#ad#dcd#dacbb##.",
+      "#adddccddaaab##.",
+      "#aaaaaaaaaaab##.",
+      ".#bbbbbbbbbba##.",
+      ".#aaecddeaabb##.",
+      "..############..",
+      "...#b#.....#b#..",
+      "................"
+    ]
+  }
+]

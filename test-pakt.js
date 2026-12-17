@@ -5,7 +5,7 @@ const port=18791,child=spawn(process.execPath,[__dirname+'/server.js'],{
 });
 const ready=new Promise((yes,no)=>{child.stdout.once('data',yes);child.once('exit',c=>no(Error('Quizfunk exited '+c)))});
 async function api(path,p,status=200){
- const r=await fetch('http://127.0.0.1:'+port+'/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
+ const r=await fetch('http://127.0.0.1:'+port+'/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(path==='join'||path==='create'&&p.remote?{avatar:require('./avatars').catalog[0].id,...p}:p)});
  const body=await r.json();assert.equal(r.status,status,path+': '+JSON.stringify(body));return body;
 }
 const q={text:'Zwei plus zwei?',options:['Vier','Drei','Fünf','Sechs'],correct:0};

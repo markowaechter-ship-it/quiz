@@ -1,7 +1,8 @@
 'use strict';
 const http=require('node:http'), fs=require('node:fs'), os=require('node:os'), crypto=require('node:crypto');
 const mix=require('./spielmix'),pact=require('./pakt'),keller=require('./keller'),crowdAlarm=require('./mitlaeufer'),retry=require('./zweite-chance'),ladder=require('./ladder'),qrcode=require('qrcode-generator');
-const html=fs.readFileSync(__dirname+'/quiz.html'), demo=require('./fragen.json'), rooms=new Map();
+const avatars=require('./avatars');
+const html=fs.readFileSync(__dirname+'/quiz.html','utf8').replace('/* avatar catalog */[]',()=>JSON.stringify(avatars.catalog).replace(/</g,'\\u003c')), demo=require('./fragen.json'), rooms=new Map();
 const packs=fs.readdirSync(__dirname+'/fragenpakete').filter(name=>/^\d{2}\.json$/.test(name)).sort();
 const classics=[...demo,...require('./fragenpool.json'),...packs.flatMap(name=>require('./fragenpakete/'+name))];
 const token=()=>crypto.randomBytes(24).toString('hex');
@@ -24,11 +25,15 @@ function allow(req,kind,max){
 const expired=(r,now=Date.now())=>now-r.created>ttl||Boolean(r.pairKey&&now>=r.pairUntil);
 function qrData(url){const q=qrcode(0,'M');q.addData(url);q.make();return q.createDataURL(5,20)}
 function error(s,m,code){throw Object.assign(Error(m),{status:s,code})}
+function avatarChoice(value,required){
+ if(avatars.has(value))return value;
+ if(required||value!==undefined&&value!=='')error(400,'Wähle bitte einen Pixelavatar.','AVATAR_REQUIRED');
+}
 function summary(r,p){
  const target=r.answers;
  return {code:r.code,publicOrigin,phase:r.phase,i:r.i,total:r.questions.length,revealedAt:r.phase==='result'?r.revealedAt:undefined,startsAt:r.startsAt,deadline:r.deadline,now:Date.now(),answered:target.size,
- participants:[...r.players.values()].map(x=>({name:x.name,score:x.score})).sort((a,b)=>b.score-a.score),
- pairing:!!r.pairKey,solo:!!r.solo,show:r.show,remote:r.remote,game:r.game,controllerOnly:!!r.controllerOnly,controls:!!p&&p.id===r.controller,me:p?.name,selected:p?target.get(p.id):undefined,question:mix.question(r,p),banana:mix.bananaState(r,p),pact:pact.snapshot(r,p),keller:keller.snapshot(r,p),mitlaeufer:crowdAlarm.snapshot(r,p),retry:retry.snapshot(r,p),ladder:ladder.snapshot(r)};
+ participants:[...r.players.values()].map(x=>({name:x.name,score:x.score,avatar:x.avatar})).sort((a,b)=>b.score-a.score),
+ pairing:!!r.pairKey,solo:!!r.solo,show:r.show,remote:r.remote,game:r.game,controllerOnly:!!r.controllerOnly,controls:!!p&&p.id===r.controller,me:p?.name,avatar:p?.avatar,selected:p?target.get(p.id):undefined,question:mix.question(r,p),banana:mix.bananaState(r,p),pact:pact.snapshot(r,p),keller:keller.snapshot(r,p),mitlaeufer:crowdAlarm.snapshot(r,p),retry:retry.snapshot(r,p),ladder:ladder.snapshot(r)};
 }
 function timed(r){return r.phase==='question'}
 function finishRound(r,now=Date.now()){
@@ -56,6 +61,11 @@ const server=http.createServer(async(req,res)=>{
  if(req.method==='GET'&&path==='/')return send(200,html,'text/html; charset=utf-8');
  const arc=path.match(/^\/arcade\/([a-z0-9-]+)\.(css|png|webp|ttf)$/);
  if(req.method==='GET'&&arc){try{return send(200,fs.readFileSync(__dirname+path),arcadeTypes[arc[2]])}catch(e){if(e.code!=='ENOENT')throw e;error(404,'Nicht gefunden.');}}
+ const avatarPath=path.match(/^\/avatar\/([a-z0-9-]{1,45})\.svg$/);
+ if(req.method==='GET'&&avatarPath){
+  const svg=avatars.image(avatarPath[1]);if(!svg)error(404,'Avatar nicht gefunden.');
+  return send(200,svg,'image/svg+xml; charset=utf-8');
+ }
  if(req.method==='GET'&&path==='/healthz')return send(200,{ok:true});
  if(req.method==='GET'&&path==='/arcade/pixel-audio.js')return send(200,fs.readFileSync(__dirname+path),'text/javascript; charset=utf-8');
  if(req.method==='GET'&&path==='/api/config')return send(200,{protectedHost:Boolean(hostPassword)});
@@ -87,7 +97,7 @@ const server=http.createServer(async(req,res)=>{
   if(remote&&!hostName)error(400,'Bitte einen Spitznamen eingeben.');
   const players=new Map();
   if(solo&&!controllerOnly)players.set(t,{id:t,name:'Du',score:0});
-  if(remote)players.set(t,{id:t,name:hostName,score:0});
+  if(remote)players.set(t,{id:t,name:hostName,score:0,avatar:avatarChoice(b.avatar,!solo)});
   const pairKey=controllerOnly&&!remote?token():null,pairUntil=now+5*60e3;
   const addresses=publicOrigin?[publicOrigin]:ips().map(ip=>'http://'+ip+':'+port);
   const fallback=typeof b.origin==='string'&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(b.origin)?b.origin:'http://localhost:'+port;
@@ -113,7 +123,8 @@ const server=http.createServer(async(req,res)=>{
   if(!name)error(400,'Bitte einen Spitznamen eingeben.');
   if((r.solo&&(!r.controllerOnly||r.players.size>0))||r.players.size>=10)error(429,'Dieser Raum ist voll.');
   if([...r.players.values()].some(x=>x.name.toLowerCase()===name.toLowerCase()))error(409,'Dieser Name ist bereits vergeben.');
-  const id=token();r.players.set(id,{id,name,score:0});if(pairs){r.controller=id;r.pairKey=null;}return send(200,{code:r.code,key:id});
+  const avatar=avatarChoice(b.avatar,!r.solo);
+  const id=token();r.players.set(id,{id,name,score:0,avatar});if(pairs){r.controller=id;r.pairKey=null;}return send(200,{code:r.code,key:id});
  }
  if(path==='/api/keller'||path==='/api/mitlaeufer'){
   if(!p)error(403,'Bitte zuerst beitreten.');

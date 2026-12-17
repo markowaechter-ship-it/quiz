@@ -1,0 +1,47 @@
+'use strict';
+const assert=require('node:assert/strict'),{spawn}=require('node:child_process');
+const port=18788,child=spawn(process.execPath,[__dirname+'/server.js'],{env:{...process.env,PORT:String(port),PUBLIC_ORIGIN:'',HOST_PASSWORD:''},stdio:['ignore','pipe','inherit']});
+const ready=new Promise((resolve,reject)=>{child.stdout.once('data',resolve);child.once('exit',c=>reject(Error('Server exited '+c)))});
+async function api(path,data,status=200){const r=await fetch('http://127.0.0.1:'+port+'/api/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});const j=await r.json();assert.equal(r.status,status,JSON.stringify(j));return j}
+const next=h=>api('control',{...h,action:'next'}), reveal=h=>api('control',{...h,action:'reveal'});
+const answer=(p,s,value,status=200)=>api('answer',{...p,i:s.i,phase:s.phase,answer:value},status);
+(async()=>{try{
+ await ready;
+ const h=await api('create',{mode:'mix'}), p=[];
+ for(let i=0;i<10;i++)p.push(await api('join',{code:h.code,name:'Team '+i}));
+ await api('join',{code:h.code,name:'Team 11'},429);
+ assert.equal((await api('state',h)).participants.length,10);
+ let s=await next(h);assert.equal(s.question.type,'classic');await answer(p[0],s,0);await reveal(h);
+ s=await next(h);assert.equal(s.question.type,'estimate');assert.equal(s.question.value,undefined);
+ await answer(p[0],s,3);await answer(p[1],s,6);
+ const scored=await reveal(h);assert.equal(scored.question.value,3);assert.equal(scored.question.guesses[0].gap,0);
+ s=await next(h);assert.equal(s.phase,'bluff');await answer(p[0],s,'Der hohle Stengel einer Tulpe');await answer(p[1],s,'Ein besonders wilder Kaktus');
+ const v=await reveal(h);assert.equal(v.phase,'vote');assert.equal(v.question.ballot.some(o=>o.truth||o.author),false);
+ const choice=v.question.ballot.find(x=>x.text==='Der hohle Stengel einer Tulpe');
+ await answer(p[0],v,choice.id,400);await answer(p[1],v,choice.id);
+ const scored2=await reveal(h);assert.equal(scored2.participants.find(x=>x.name==='Team 0').score-scored.participants.find(x=>x.name==='Team 0').score,30);
+ const solo=await api('create',{mode:'mix',solo:true});await api('join',{code:solo.code,name:'Gast'},429);
+ const used=new Set();for(let i=0;i<9;i++){const s=await next(solo);used.add(s.question.type);assert.equal(s.participants.length,1);const input=s.question.type==='bluff'?s.question.ballot[0].id:s.question.type==='estimate'?1:0;assert.equal((await answer(solo,s,input)).phase,'result');}
+ assert.deepEqual([...used].sort(),['bluff','classic','estimate']);assert.equal((await next(solo)).phase,'end');
+ const screen=await api('create',{mode:'mix',controllerOnly:true});
+ const qr=await fetch('http://127.0.0.1:'+port+'/api/qr?code='+screen.code+'&origin='+encodeURIComponent('http://127.0.0.1:'+port));
+ assert.equal(qr.status,200);assert.equal(qr.headers.get('content-type'),'image/gif');
+ assert.equal(Buffer.from(await qr.arrayBuffer()).subarray(0,3).toString(),'GIF');
+ const controller=await api('join',{code:screen.code,name:'Captain'});
+ const guest=await api('join',{code:screen.code,name:'Gast'});
+ assert.equal((await api('state',controller)).controls,true);
+ assert.equal((await api('state',guest)).controls,false);
+ assert.equal((await api('state',screen)).controls,false);
+ await api('control',{...screen,action:'next'},403);
+ await api('control',{...guest,action:'next'},403);
+ const first=await next(controller);
+ await answer(controller,first,0);
+ assert.equal((await api('state',screen)).answered,1);
+ assert.equal((await api('state',screen)).selected,undefined);
+ const oneScreen=await api('create',{mode:'mix',solo:true,controllerOnly:true});
+ assert.equal((await api('state',oneScreen)).participants.length,0);
+ const onePhone=await api('join',{code:oneScreen.code,name:'Solo'});
+ await api('join',{code:oneScreen.code,name:'Zu viel'},429);
+ assert.equal((await next(onePhone)).phase,'question');
+ console.log('Spielmix: Solo-Komplettrunde, zehn Teilnehmende, Schätzpunkte, Bluffabstimmung und Selbstwahl-Sperre geprüft.');
+ }finally{child.kill()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,12 @@
+{
+  "name": "quizfunk",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "PORT=3000 node server.js",
+    "test": "node test.js && node test-mix.js"
+  },
+  "dependencies": {
+    "qrcode-generator": "2.0.4"
+  }
+}

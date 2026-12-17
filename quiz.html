@@ -16,18 +16,19 @@ body[data-view="controller"] header,body[data-view="controller"] main{width:min(
 </style>
 <link rel="stylesheet" href="/arcade/theme.css">
 <link rel="icon" type="image/png" href="/arcade/coin.png">
-<header><span class="brand"><img src="/arcade/logo.png" alt="Pixel-Quiz Arcade"></span><div class="mast"><strong>PIXEL-QUIZ ARCADE</strong><p>LIVE-QUIZ • 1 BIS 10 SPIELENDE • HANDY ALS CONTROLLER</p></div><nav><button id="sound" aria-pressed="false" hidden>Ton aus</button><button id="home">Startseite</button></nav></header>
-<main><div class="cabinet"><div class="cabinet-title"><i aria-hidden="true"></i><span id="cabinet-caption">ARCADE-GAMEPLAY: LIVE-SPIELANSICHT</span></div><section class="pane" id="app"></section><p class="notice" id="status" role="status"></p></div><aside class="arcade-sidebar" id="arcade-sidebar" aria-label="Arcade-Spielinfo"></aside></main>
+<header><span class="brand"><img src="/arcade/logo.png" alt="Pixel-Quiz Arcade"></span><div class="mast"><strong>PIXEL-QUIZ ARCADE</strong><p>Deine Quizshow · 1–10 Personen</p></div><nav><button id="sound" aria-pressed="false" hidden>Ton aus</button><button id="home">Startseite</button></nav></header>
+<main><div class="cabinet"><section class="pane" id="app"></section><p class="notice" id="status" role="status"></p></div><aside class="arcade-sidebar" id="arcade-sidebar" aria-label="Arcade-Spielinfo"></aside></main>
 <script>
 const app=document.querySelector('#app'), notice=document.querySelector('#status'), params=new URLSearchParams(location.search);
 const leadKey=new URLSearchParams(location.hash.slice(1)).get('leitung')||'';if(leadKey)history.replaceState(null,'',location.pathname+location.search);
 let role='', code='', key='', addresses=[], state=null, drawKey='', serial=0, flight=0, poll=false, pending=false, inAttempt=false;
+const defaultDuration=20;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=x=>document.getElementById(x), msg=x=>notice.textContent=x||'';
 const button=(id,label,second=false)=>'<button id="'+id+'"'+(second?' class="secondary"':'')+'>'+label+'</button>';
 const wire=(id,fn)=>{if($(id))$(id).onclick=fn};
 const reset=()=>{serial++;role='';key='';code='';state=null;drawKey='';pending=false;inAttempt=false;history.replaceState(null,'','/');$('sound').hidden=true;msg('');home()};
-$('home').onclick=()=>{if(role==='host'&&state?.phase!=='end'&&!confirm('Die Moderationsansicht verlassen? Du kannst sie in diesem Tab mit der Raumadresse wieder öffnen.'))return;reset()};
+$('home').onclick=()=>{if((role==='host'||state?.controls)&&state?.phase==='question'&&!confirm('Zur Startseite wechseln? Die aktuelle Runde läuft weiter.'))return;reset()};
 async function api(what,data){const r=await fetch('/api/'+what,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(6000)});const d=await r.json();if(!r.ok)throw Error(d.error);return d}
 function skin(view,phase=''){
  if(document.body){
@@ -36,28 +37,40 @@ function skin(view,phase=''){
    document.body.dataset.view=view;document.body.dataset.phase=phase;
    if(resetScroll)document.documentElement?.scrollTo(0,0);
  }
- const node=$('cabinet-caption');if(node)node.textContent=view==='controller'?'ARCADE-CONTROLLER':phase==='end'?'ARCADE-FINALE & HIGH SCORE':'ARCADE-GAMEPLAY: LIVE-SPIELANSICHT';
 }
 function home(pref=''){
- skin('home');
- app.classList.remove('result-round');
- app.innerHTML='<div class="hero"><div class="k">READY PLAYER ONE</div><h1>Pixel-Quiz<br><span>Arcade</span></h1><p>Die freche Gameshow fürs Handy. Spielt online oder holt euch die Show auf den grossen Bildschirm.</p><div class="grid home"><div>'+button('online','Raum am Handy starten')+'</div><div>'+button('create','Spielschirm öffnen',true)+'</div><div>'+button('solo','Solospiel öffnen',true)+'</div><div>'+button('join','Mitspielen',true)+'</div></div></div>';
+ skin('home'); app.classList.remove('result-round');
+ app.innerHTML='<div class="hero quick-home"><p class="eyebrow">1–10 Personen · 8 Runden</p><h1>Pixel-Quiz <span>Arcade</span></h1><p>Eine schnelle Quizshow für dich und deine Freunde.</p><div class="start-actions"><div class="start-tile">'+button('online','Neues Spiel')+'<span>Raum erstellen und Freunde einladen</span></div><div class="start-tile">'+button('join','Mitspielen',true)+'<span>Mit einem Raumcode beitreten</span></div><div class="start-tile">'+button('solo','Solo spielen',true)+'<span>Ohne Einrichtung direkt zur ersten Frage</span></div></div></div>';
  side();
- wire('solo',()=>setup(true,true));wire('online',()=>setup(false,true));wire('create',()=>setup(false));wire('join',()=>join(pref));
+ wire('solo',()=>openGame({solo:true},$('solo')));wire('online',setup);wire('join',()=>join(pref));
 }
 function join(pref='', pairingKey=''){
  skin('controller','join');
- app.innerHTML='<div class="k">'+(pairingKey?'Spielleitung':'Teilnahme')+'</div><h2>'+(pairingKey?'Handy der Spielleitung koppeln':'Ab ins Quiz.')+'</h2><form id="joinF"><label>Raumcode<input name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" value="'+esc(pref)+'"></label><label>Spitzname oder Teamname<input name="name" required maxlength="22" autocomplete="nickname"></label><button>Beitreten</button></form>';
+ const fromLink=/^[0-9]{6}$/.test(pref);
+ app.innerHTML='<div class="entry-panel"><h1>'+(pairingKey?'Spielleitung übernehmen':'Mitspielen')+'</h1><form id="joinF">'+(fromLink?'<p class="entry-note">Raum <strong>'+esc(pref)+'</strong></p><input type="hidden" name="code" value="'+esc(pref)+'">':'<label>Raumcode<input name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 Ziffern" value="'+esc(pref)+'"></label>')+'<label>Dein Spielname<input name="name" required maxlength="22" autocomplete="nickname" placeholder="z. B. Alex"></label><button>Beitreten</button></form></div>';
  $('joinF').onsubmit=async e=>{e.preventDefault();if(inAttempt)return;const turn=serial;inAttempt=true;e.submitter.disabled=true;try{const input=Object.fromEntries(new FormData(e.target));if(pairingKey)input.pairKey=pairingKey;const d=await api('join',input);if(turn===serial)start('player',d.code,d.key)}catch(e){if(turn===serial)msg(e.message)}finally{if(turn===serial){inAttempt=false;if(e.submitter)e.submitter.disabled=false}}};
 }
-async function setup(solo=false,remote=false){
- skin(remote?'controller':'screen','setup');side();
- app.innerHTML='<div class="k">Spiel vorbereiten</div><h2>'+(solo?'Solo · Gameshow':remote?'Online-Gameshow':'Gameshow am grossen Bildschirm')+'</h2><p>Acht Runden mit Denkfallen, wilden Tipps und einem Doppelt-Finale. '+(solo?'Knack deinen eigenen Rekord.':remote?'Bis zu zehn Personen. Teile den Link; alle spielen direkt auf ihren Handys.':'Bis zu zehn Personen. Die Spielleitung koppelt ihr Handy zuerst und spielt selbst mit.')+'</p><form id="setupF">'+(remote&&!solo?'<label>Dein Spitzname<input name="name" maxlength="22" autocomplete="nickname" required></label>':'')+'<label>Sekunden pro Frage<input type="number" name="duration" min="8" max="90" value="20" required></label>'+' '+'<details><summary>Eigene Fragen hinzufügen oder ändern</summary><p>Vier Antworten pro Frage. Bei «correct» zählt die erste Antwort als 0, die vierte als 3.</p><label>Fragen als JSON<textarea name="questions" placeholder="Leer lassen für den Gameshow-Mix"></textarea></label>'+ '<button type="button" class="secondary" id="example">Beispielfragen laden</button></details><hr><button>'+ (solo?'Solo starten':'Raum öffnen') +'</button></form>';
+function setup(){
+ skin('controller','setup');side();
+ app.innerHTML='<div class="entry-panel"><h1>Neues Spiel</h1><p>Erstelle einen Raum. Danach kannst du den Link teilen oder einen QR-Code zeigen.</p><form id="setupF"><label>Dein Spielname<input name="name" maxlength="22" autocomplete="nickname" placeholder="z. B. Alex" required></label><button type="submit">Raum erstellen</button><p class="entry-note">8 Runden · 20 Sekunden Antwortzeit pro Frage</p><details class="entry-extra"><summary>Spieleinstellungen</summary><label>Antwortzeit in Sekunden<input type="number" name="duration" min="8" max="90" value="20"></label><details><summary>Eigene Fragen (JSON)</summary><p>Vier Antworten pro Frage. Der Index der richtigen Antwort beginnt bei 0.</p><label>Fragen als JSON<textarea name="questions" placeholder="Leer lassen für den Gameshow-Mix"></textarea></label><button type="button" class="secondary" id="example">Beispielfragen laden</button></details></details></form></div>';
  wire('example',async()=>{try{const r=await fetch('/api/demo');$('setupF').elements.questions.value=JSON.stringify(await r.json(),null,2)}catch{msg('Beispielfragen konnten nicht geladen werden.')}});
- $('setupF').onsubmit=async e=>{e.preventDefault();if(inAttempt)return;const turn=serial;inAttempt=true;e.submitter.disabled=true;const b=Object.fromEntries(new FormData(e.target));try{if(b.questions.trim()){try{b.questions=JSON.parse(b.questions)}catch{throw new Error('Bitte das JSON-Format der Fragen prüfen.')}}else delete b.questions;b.mode='show';b.solo=solo;b.controllerOnly=true;b.remote=remote;b.origin=location.origin;const d=await api('create',b);if(turn===serial){addresses=d.addresses;sessionStorage.setItem('ad'+d.code,JSON.stringify(addresses));sessionStorage.setItem('pair'+d.code,JSON.stringify([d.pairingLink,d.pairingQr]));start(remote?'player':'host',d.code,d.key)}}catch(e){if(turn===serial)msg(e.message)}finally{if(turn===serial){inAttempt=false;if(e.submitter)e.submitter.disabled=false}}};
+ $('setupF').onsubmit=e=>{e.preventDefault();openGame(Object.fromEntries(new FormData(e.target)),e.submitter)};
+}
+async function openGame(input,trigger){
+ if(inAttempt)return;
+ const turn=serial;inAttempt=true;trigger.disabled=true;msg('');
+ let room;
+ try{
+  const b={...input,duration:Number(input.duration)||defaultDuration,mode:'show',controllerOnly:true,remote:true,origin:location.origin};
+  if(input.questions?.trim()){try{b.questions=JSON.parse(input.questions)}catch{throw Error('Bitte das JSON-Format der Fragen prüfen.')}}else delete b.questions;
+  room=await api('create',b);
+  if(turn===serial&&input.solo)await api('control',{code:room.code,key:room.key,action:'next'});
+  if(turn===serial)start('player',room.code,room.key);
+ }catch(e){if(turn===serial)msg(e.message);}
+ finally{if(turn===serial){inAttempt=false;trigger.disabled=false;}}
 }
 function start(r,c,k=''){
- serial++;role=r;code=c;key=k;state=null;drawKey='';msg('');if(k)sessionStorage.setItem(r+c,k);
+ serial++;role=r;code=c;key=k;state=null;drawKey='';inAttempt=false;msg('');if(k)sessionStorage.setItem(r+c,k);
  history.replaceState(null,'','/?'+new URLSearchParams({[r==='player'?'join':r]:c}));
  app.innerHTML='<h2>Verbinde mit dem Quiz …</h2>';refresh();
 }
@@ -72,14 +85,9 @@ function podium(players){
 }
 function side(s){
  const sidebar=$('arcade-sidebar');if(!sidebar)return;
- const players=s?.participants??[], top=players[0], q=s?.question;
- sidebar.innerHTML='<section class="arcade-card"><h2>'+(s?.phase==='end'?'ARCADE-FINALE & HIGH SCORE':'ARCADE-RANGLISTE & HIGH SCORE')+'</h2>'+podium(players)+'<div class="arcade-badges"><span>HIGH SCORE</span><b>'+(top?fmt.format(top.score)+' PTS':'NOCH OFFEN')+'</b></div></section>'+
- '<section class="arcade-card"><h2>ARCADE-SPIELMIX</h2><div class="power-deck">'+[['cut','Klassiker'],['extra','Antwortzeit'],['star','Schätzduell'],['flame','High Score']].map(([icon,label])=>'<div>'+arcadeImg(icon)+'<span>'+label+'</span></div>').join('')+'</div></section>'+
- '<section class="arcade-card"><h2>ARCADE-STATUS</h2><div class="arcade-chips"><span>QR</span><span>1–10</span><span>A–D</span><span>PTS</span><span>LIVE</span></div></section>'+
- '<section class="arcade-card side-log"><h2>SPIELINFO</h2><b>'+(q?esc(q.mode)+' · '+esc(q.category):'READY PLAYER ONE')+'</b><br>'+(s?'RAUM '+esc(s.code)+'<br>'+s.participants.length+' VERBUNDEN':'GROSSER BILDSCHIRM<br>HANDY ALS CONTROLLER')+'</section>';
-}
-function playerStrip(s){
- return '<div class="arcade-strip">'+s.participants.slice(0,3).map((p,i)=>'<div class="arcade-player">'+arcadeImg(['fox','cat','rabbit'][i])+'<div><b>'+esc(p.name)+'</b><span>'+fmt.format(p.score)+' PTS</span></div></div>').join('')+'<div class="arcade-coin">'+arcadeImg('coin')+'<span>'+s.answered+' / '+s.participants.length+'<br>ANTWORTEN</span></div></div>';
+ const show=s?.phase==='question'||s?.phase==='result';
+ sidebar.hidden=!show;
+ sidebar.innerHTML=show?'<section class="arcade-card"><h2>Zwischenstand</h2>'+scores(s.participants)+'</section>':'';
 }
 let showAudio=null,soundOn=false,lastChime='';
 function audioButton(){const b=$('sound');b.textContent=soundOn?'Ton an':'Ton aus';b.setAttribute('aria-pressed',String(soundOn));}
@@ -117,12 +125,12 @@ function bananaStage(s,player){
 function isReading(s){return Date.now()+s.offset<s.startsAt}
 function draw(s){
  const reading=isReading(s),settling=s.phase==='result'&&s.question?.type==='estimate'&&Date.now()+s.offset<s.revealedAt+1350;
- const signature=JSON.stringify([s.phase,s.i,s.participants,s.answered,s.selected,s.me,s.controls,s.pairing,reading,settling,s.banana,s.game]);if(signature===drawKey)return;const draft=$('typed')?.elements.answer?.value, bananaDraft=$('banana-target')?.value, previous=drawKey?JSON.parse(drawKey):[];drawKey=signature;
+ const signature=JSON.stringify([s.phase,s.i,s.participants,s.answered,s.selected,s.me,s.controls,s.pairing,reading,settling,s.banana,s.game]);if(signature===drawKey)return;const draft=$('typed')?.elements.answer?.value, bananaDraft=$('banana-target')?.value, previous=drawKey?JSON.parse(drawKey):[], focus=document.activeElement?.id, qrOpen=$('lobby-qr')?.open, scoreOpen=$('live-scores')?.open;drawKey=signature;
  const host=role==='host', screen=role==='screen'||(host&&s.controllerOnly), player=role==='player'||(host&&s.solo&&!s.controllerOnly), controls=s.controllerOnly?s.controls:host, timed=s.phase==='question';
  skin(player?'controller':'screen',s.phase);
  app.classList.toggle('result-round',s.phase==='result');$('sound').hidden=!screen;
- if(!player)side(s);
- const top='<div class="row"><span class="k">'+(screen?'Spielschirm':controls?'Controller · Spielleitung':esc(s.me||'Dein Controller'))+'</span>'+(timed?'<span class="pill">Raum '+esc(code)+'</span>':'<span class="pill">Raum '+esc(code)+'</span>')+'</div>';
+ side(player?null:s);
+ const top='<div class="row lobby-top"><span class="k">'+(screen?'Spielschirm':controls&&!s.solo?'Spielleitung':esc(s.me||'Spielraum'))+'</span></div>';
  let view=top;
  if(s.phase==='lobby'&&s.pairing){
   const [url,img]=host?JSON.parse(sessionStorage.getItem('pair'+code)||'[]'):[];
@@ -132,30 +140,36 @@ function draw(s){
  }else if(s.phase==='lobby'){
   if(host)sessionStorage.removeItem('pair'+code);
   const lan=s.publicOrigin?[s.publicOrigin]:addresses.length?addresses:[location.origin],urls=lan.map(a=>a+'/?join='+code);
-  view+='<div class="lobby-layout"><div><span class="step-tag">'+(player?'Verbunden':s.solo?'Solospiel':'2 · Mitspielen')+'</span><h2>'+(player?'Dein Handy ist bereit.':s.solo?'Die Bühne gehört dir.':'Jetzt seid ihr dran.')+'</h2>';
-  if(player&&controls&&s.remote){
-   view+='<p>'+(s.solo?'':'<a href="'+esc((s.publicOrigin||location.origin)+'/?join='+code)+'">Teilnahmelink</a> · ')+'<a target="_blank" rel="noopener" href="'+esc((s.publicOrigin||location.origin)+'/?screen='+code)+'">Optionalen Spielschirm öffnen</a></p>';
-   if(!s.solo)view+='<div class="row">'+button('copy-invite','Teilnahmelink kopieren',true)+'</div>';
+  const invite=(s.publicOrigin||location.origin)+'/?join='+code;
+  const tv=(s.publicOrigin||location.origin)+'/?screen='+code;
+  const qr='<img class="qr" width="200" height="200" alt="QR-Code zum Mitspielen" src="/api/qr?code='+encodeURIComponent(code)+'&amp;origin='+encodeURIComponent(screen?lan[0]:s.publicOrigin||location.origin)+'">';
+  view+='<div class="lobby-layout clean-lobby"><div><h1>'+(s.solo?'Solo spielen':controls?'Freunde einladen':screen?'Mit dem Handy mitspielen':'Du bist dabei!')+'</h1>';
+  if(!s.solo)view+='<p class="room-code">Raumcode <strong>'+esc(code)+'</strong></p>';
+  if(player&&controls&&s.remote&&!s.solo){
+   view+='<p>Teile den Link oder lass deine Freunde den QR-Code scannen.</p><div class="invite-actions">'+button('copy-invite','Teilnahmelink kopieren',true)+' <a href="'+esc(invite)+'">Link öffnen</a></div><details id="lobby-qr"'+(qrOpen?' open':'')+'><summary>QR-Code anzeigen</summary>'+qr+'</details>';
   }
-  if(screen&&!s.solo)view+='<div class="lobby-code-label">RAUMCODE</div><div class="code">'+esc(code)+'</div><p>QR-Code mit der Handykamera scannen oder <a href="'+esc(urls[0])+'">Teilnahmelink öffnen</a>.</p>';
+  if(player&&controls&&s.remote)view+='<p class="screen-option"><a target="_blank" rel="noopener" href="'+esc(tv)+'">Spiel auf einem grossen Bildschirm anzeigen</a> (optional)</p>';
+  if(screen&&!s.solo)view+='<p>Scanne den QR-Code oder <a href="'+esc(urls[0])+'">öffne den Teilnahmelink</a>.</p>';
   if(screen&&s.solo)view+='<p>Handy verbunden. Starte das Solospiel am Handy.</p>';
+  if(player&&!controls)view+='<p>Die Spielleitung startet gleich.</p>';
+  view+='<div class="roster"><div class="roster-head">'+s.participants.length+' '+(s.participants.length===1?'Person ist':'Personen sind')+' dabei</div>'+s.participants.map(x=>'<span class="pill">'+esc(x.name)+'</span>').join('')+'</div>';
   view+=bananaStage(s,player);
-  if(controls)view+='<div class="row">'+button('next',s.solo?'Losspielen':'Quiz starten')+'</div>';
-  if(player&&!controls)view+='<p>Die Spielleitung startet das Quiz gleich.</p>';
+  if(controls)view+='<div class="lobby-start">'+button('next',s.solo?'Losspielen':'Quiz starten')+'</div>';
   view+='</div>';
-  if(screen&&!s.solo)view+='<div class="qr-tile"><img class="qr" width="200" height="200" alt="QR-Code zum Mitspielen" src="/api/qr?code='+encodeURIComponent(code)+'&amp;origin='+encodeURIComponent(lan[0])+'">Mit dem Handy scannen</div>';
-  view+='</div><div class="roster"><div class="roster-head">'+s.participants.length+' dabei</div>'+s.participants.map(x=>'<span class="pill">'+esc(x.name)+'</span>').join('')+'</div>';
+  if(screen&&!s.solo)view+='<div class="qr-tile">'+qr+'</div>';
+  view+='</div>';
  }else if(s.phase==='end'){
   if(s.solo){const points=s.participants[0]?.score||0, key='quizfunk-solo-record', prev=player?Number(localStorage.getItem(key)||0):0;if(player&&points>prev)localStorage.setItem(key,String(points));view+='<div class="k">Solo · Endstand</div><h1>'+points+' Punkte</h1>'+(player?'<p>Rekord auf diesem Handy: '+Math.max(points,prev)+' Punkte.</p>':'')+(controls&&s.show?button('rematch','Neue Solopartie'):'')+button('finish','Zur Startseite',true);}
   else view+='<div class="k">GAME OVER · ENDSTAND</div><h1>'+(s.participants.length?esc(s.participants[0].name)+(s.participants.filter(x=>x.score===s.participants[0].score).length>1?' & weitere teilen Platz 1!':' gewinnt!'):'Quiz beendet')+'</h1>'+(!player?podium(s.participants):'')+scores(s.participants)+(controls&&s.show?button('rematch','Revanche'):'')+button('finish','Zur Startseite',true);
  }else{
   const q=s.question, closed=s.phase==='result';
-  view='<div class="round-meta"><span>LEVEL '+(Math.floor(s.i/4)+1)+'-'+(s.i%4+1)+' · FRAGE '+(s.i+1)+' / '+s.total+'</span><b>HIGH SCORE: '+fmt.format(s.participants[0]?.score??0)+'</b><span>'+esc(player?s.me||'Controller':q.mode)+' <span class="meta-sep">|</span> '+esc(player?q.mode:code)+'</span></div><div class="round-content">';
+  const mine=player?s.participants.find(x=>x.name===s.me):null;
+  view='<div class="round-meta"><span>Frage '+(s.i+1)+' von '+s.total+'</span><b>'+esc(q.mode)+'</b>'+(mine?'<span>'+fmt.format(mine.score)+' Punkte</span>':'')+'</div><div class="round-content">';
   if(!closed&&q.cue)view+='<p class="show-cue"><b>PIXEL-MODERATION</b> '+esc(q.cue)+'</p>';
-  view+='<h2 class="question"><em>FRAGE '+(s.i+1)+':</em> '+esc(q.text)+'</h2>';
+  view+='<h2 class="question">'+esc(q.text)+'</h2>';
   const locked=!player||closed||reading||s.selected!==undefined;
   if(timed) view+=reading
-   ? '<p class="readnote" role="status">'+(player?'Erst lesen. Die Eingabe öffnet gleich.':'Lesezeit · Antworten gleich möglich')+'</p>'
+   ? '<p class="readnote" role="status">'+(player?'Lesezeit · Du kannst gleich antworten':'Lesezeit · Gleich beginnt die Antwortzeit')+'</p>'
    : '<div class="clockline">'+arcadeImg('watch','watch')+'<strong id="timer" role="timer" aria-label="Verbleibende Antwortzeit"></strong><div class="track" id="clockbar" aria-hidden="true"><span id="clockfill"></span></div></div>';
   else view+='<p class="readnote round-outcome" role="status">RUNDE AUFGELÖST</p>';
   if(q.type==='estimate'){
@@ -165,7 +179,7 @@ function draw(s){
      else if(s.show)view+=estimateStage(q,false);
      else view+='<p>Richtig: <strong>'+fmt.format(q.value)+' '+esc(q.unit)+'</strong>'+(s.selected!==undefined?' · Dein Tipp: '+fmt.format(s.selected):'')+'</p>';
     }
-    else if(player&&!locked)view+='<form id="typed"><label>Deine Schätzung ('+esc(q.unit)+')<input name="answer" type="number" step="any" inputmode="decimal" required></label><button>Tipp speichern</button></form>';
+    else if(player&&!locked)view+='<form id="typed"><label>Deine Schätzung ('+esc(q.unit)+')<input id="estimate-answer" name="answer" type="number" step="any" inputmode="decimal" required></label><button>Tipp speichern</button></form>';
     else if(!player&&!closed&&!reading)view+='<p>Schätzung auf dem Handy eingeben.</p>';
   }else{
     const entries=q.options.map((text,id)=>({text,id,truth:q.type==='crowd'?q.winners?.includes(id):q.correct===id,votes:q.counts?.[id]}));
@@ -177,13 +191,16 @@ function draw(s){
   view+=player?'<p class="status-line">'+s.answered+' von '+s.participants.length+' Antworten</p>'+(s.selected!==undefined?'<div class="registered" role="status">✓ Antwort gespeichert</div>':''):'';
 
   if(closed&&!settling&&q.comment)view+='<p class="show-cue show-punchline" role="status"><b>PIXEL-MODERATION</b> '+esc(q.comment)+'</p>';
-  if(player&&s.show&&closed&&!settling)view+='<details class="show-standings"><summary>Zwischenstand ansehen</summary>'+scores(s.participants)+'</details>';
+  if(player&&closed&&!settling)view+='<details id="live-scores" class="show-standings"'+(scoreOpen?' open':'')+'><summary>Zwischenstand ansehen</summary>'+scores(s.participants)+'</details>';
   view+=bananaStage(s,player);
   if(controls)view+=closed&&!settling?button('next',s.i+1===s.total?'Endstand zeigen':'Nächste Runde'):!s.solo&&!reading&&!closed&&(!s.show||s.answered===s.participants.length)?button('reveal','Jetzt auflösen',true):'';
-  view+='</div>'+(!player?playerStrip(s):'');
+  view+='</div>';
 
  }
- app.innerHTML=view;tick();if(previous[0]===s.phase&&previous[1]===s.i&&draft&&$('typed'))$('typed').elements.answer.value=draft;
+ app.innerHTML=view;tick();
+ const sameRound=previous[0]===s.phase&&previous[1]===s.i;
+ if(sameRound&&draft!==undefined&&$('typed'))$('typed').elements.answer.value=draft;
+ if(timed&&previous[1]!==s.i)document.documentElement?.scrollTo(0,0);
  wire('next',()=>act('control',{action:'next'}));wire('reveal',()=>act('control',{action:'reveal'}));wire('finish',reset);wire('rematch',()=>act('control',{action:'rematch'}));
  wire('copy-invite',async()=>{const link=(s.publicOrigin||location.origin)+'/?join='+code;try{await navigator.clipboard.writeText(link);msg('Teilnahmelink kopiert.')}catch{msg('Teilnahmelink: '+link)}});
  if(player){
@@ -195,6 +212,7 @@ function draw(s){
   for(let i=0;i<12;i++)wire('a'+i,()=>act('answer',{answer:i,i:s.i,phase:s.phase}));
   if($('typed'))$('typed').onsubmit=e=>{e.preventDefault();const v=new FormData(e.target).get('answer');act('answer',{answer:Number(v),i:s.i,phase:s.phase})};
  }
+ if(sameRound&&focus&&['banana-target','estimate-answer','next','reveal'].includes(focus))$(focus)?.focus?.({preventScroll:true});
 }
 function tick(){
  if(!state||!$('timer'))return;

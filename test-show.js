@@ -1,7 +1,7 @@
 'use strict';
 const {readFileSync}=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const html=readFileSync(__dirname+'/quiz.html','utf8'), js=html.split('<script>')[1].split('</script>')[0];
-const stub={classList:{remove(){},toggle(){}}}, body={dataset:{}};const c=vm.createContext({document:{body,querySelector:()=>stub,getElementById:id=>['timer','typed','banana-form','banana-target'].includes(id)?null:stub},location:{search:'',hash:''},URLSearchParams,setInterval(){},window:{}});
+const stub={classList:{remove(){},toggle(){}}}, body={dataset:{}};const c=vm.createContext({document:{body,querySelector:()=>stub,getElementById:id=>['timer','typed','banana-form','banana-target','arcade-sidebar'].includes(id)?null:stub},location:{search:'',hash:''},URLSearchParams,setInterval(){},window:{}});
 vm.runInContext(js,c);
 function stage(q,settling){return vm.runInContext('estimateStage('+JSON.stringify(q)+','+settling+')',c);}
 const q={value:64,unit:'Felder',guesses:[{name:'<img>',value:65,gap:1},{name:'Rosa',value:40,gap:24}]};
@@ -53,3 +53,37 @@ assert.match(stub.innerHTML,/https:\/\/quiz.example\/\?join=123456/);
 assert.match(stub.innerHTML,/https:\/\/quiz.example\/\?screen=123456/);
 assert.match(stub.innerHTML,/Teilnahmelink kopieren/);
 console.log('Gameshow-Ansicht: Moderation, Mehrheitsauflösung und getrennte Links sichtbar.');
+
+async function verifyNewEntry(){
+ vm.runInContext('home()',c);
+ for(const label of ['Neues Spiel','Mitspielen','Solo spielen'])assert.match(stub.innerHTML,new RegExp(label));
+ assert.doesNotMatch(stub.innerHTML,/JSON|Antwortzeit|Spielschirm öffnen/);
+ vm.runInContext('setup()',c);
+ assert.match(stub.innerHTML,/name="name"[^>]+required/);
+ assert.match(stub.innerHTML,/<button type="submit">Raum erstellen/);
+ assert.match(stub.innerHTML,/<details class="entry-extra"><summary>Spieleinstellungen<\/summary>.*name="duration".*Eigene Fragen \(JSON\)/);
+ assert.doesNotMatch(stub.innerHTML,/name="duration"[^>]+required/);
+ vm.runInContext('join("123456")',c);
+ assert.match(stub.innerHTML,/<input type="hidden" name="code" value="123456"/);
+ assert.doesNotMatch(stub.innerHTML,/inputmode="numeric"/);
+ vm.runInContext('join()',c);
+ assert.match(stub.innerHTML,/inputmode="numeric"/);
+
+ const calls=[], created={code:'123456',key:'test-key'};
+ c.mockAPI=(path,args)=>{calls.push({path,args});return Promise.resolve(created)};
+ c.mockStart=(...args)=>calls.push({path:'navigate',args});
+ c.trigger={disabled:false};c.location.origin='https://quiz.example';
+ await vm.runInContext('api=mockAPI;start=mockStart;openGame({solo:true},trigger)',c);
+ assert.deepEqual(calls.map(x=>x.path),['create','control','navigate']);
+ assert.equal(calls[0].args.duration,20);
+ assert.equal(calls[0].args.remote,true);
+ assert.equal(calls[1].args.action,'next');
+ assert.equal(c.trigger.disabled,false);
+ calls.length=0;
+ await vm.runInContext('openGame({name:"Nina",duration:""},trigger)',c);
+ assert.deepEqual(calls.map(x=>x.path),['create','navigate']);
+ assert.equal(calls[0].args.name,'Nina');
+ assert.equal(calls[0].args.duration,20);
+ console.log('Einstieg: drei klare Wege, Direktstart für Solo, Standardwerte und Raumcode aus Einladungslink.');
+}
+verifyNewEntry().catch(e=>{console.error(e);process.exitCode=1});

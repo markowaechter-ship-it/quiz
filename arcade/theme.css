@@ -86,3 +86,53 @@ body[data-view=controller] .grid.answers{gap:13px}
 .show-cue b{display:block;margin-bottom:.2rem;color:#d9bfff;font-size:.82em;letter-spacing:.08em}
 .show-punchline{border-color:#ffcc65;background:#261935}
 .show-standings{margin:.7rem 0}
+
+/* Keep the arcade styling on the game; make navigation and setup quiet. */
+[hidden]{display:none!important}
+body[data-view=home] #home{visibility:hidden}
+body[data-view=home] main,
+body:is([data-phase=setup],[data-phase=join],[data-phase=lobby],[data-phase=end]) main{display:block;width:min(calc(100% - 1rem),46rem)}
+body[data-view=screen][data-phase=lobby] main{width:min(calc(100% - 1rem),65rem)}
+body:is([data-view=home],[data-phase=setup],[data-phase=join],[data-phase=lobby],[data-phase=end]) .pane{
+ margin:0;border:1px solid #644c83;border-radius:1rem;background:#1a132a;box-shadow:0 12px 40px #0b061977;
+ padding:clamp(1rem,4vw,2.2rem);
+}
+body:is([data-view=home],[data-phase=setup],[data-phase=join],[data-phase=lobby],[data-phase=end]) .pane::before{display:none}
+.quick-home{min-height:0;padding:0;text-align:left}
+.quick-home h1,.entry-panel h1,.clean-lobby h1{
+ margin:0 0 .3em;font-size:clamp(1.4rem,5vw,2.2rem);line-height:1.45;
+}
+.quick-home .eyebrow{margin:0 0 1em;color:#bcabd7;text-transform:uppercase;font-size:1.05rem;letter-spacing:.06em}
+.quick-home>p:not(.eyebrow){margin:.25rem 0 1.4rem}
+.start-actions{display:grid;gap:.8rem;grid-template-columns:repeat(3,minmax(0,1fr))}
+.start-tile{display:grid;gap:.45rem;align-content:start;text-align:left;min-width:0}
+.start-tile button{width:100%;min-height:2.7rem;line-height:1.1}
+.start-tile span,.entry-note{color:#cbc0db;line-height:1.2}
+.entry-panel{max-width:30rem;margin:auto}
+.entry-panel form{display:grid;gap:.85rem}
+.entry-panel form>button{width:100%}
+.entry-panel p{margin:.2rem 0 .6rem}
+.entry-panel input,.entry-panel textarea{width:100%;margin-top:.2rem}
+.entry-extra,.clean-lobby details{padding:.6rem .75rem;margin:.15rem 0}
+.entry-extra summary,.clean-lobby summary,.show-standings summary{cursor:pointer}
+.entry-extra label,.entry-extra details{margin-top:.6rem}
+.lobby-top{margin:0 0 .55rem}
+.clean-lobby .room-code{margin:.35rem 0 1rem;color:#d8c7e8}
+.room-code strong{letter-spacing:.12em;color:#8eecfa;font-size:1.35em;margin-left:.35em}
+.clean-lobby,.clean-lobby .roster{margin-top:.8rem}
+.clean-lobby .screen-option{margin:1rem 0 .7rem;font-size:.93em}
+.invite-actions{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.75rem 0}
+.clean-lobby details img{display:block;margin:.65rem 0 0}
+.clean-lobby .lobby-start{margin:1rem 0 0}
+.clean-lobby .lobby-start button{width:100%}
+body[data-view=controller] .round-meta>span:last-child{width:auto;margin:0;text-align:right;font-size:inherit}
+body[data-view=controller] .round-meta b{font-size:inherit}
+body[data-view=controller] .round-content .question{line-height:1.12}
+body[data-view=controller] .grid.answers{gap:.65rem}
+:where(button,a,input,textarea,select,summary):focus-visible{outline:2px solid #80edff;outline-offset:4px}
+@media(max-width:560px){
+ .start-actions{grid-template-columns:1fr}
+ .start-tile button{text-align:left;padding-inline:1rem}
+ .start-tile span{padding:0 .15rem}
+ .quick-home h1 span{display:inline-block}
+}

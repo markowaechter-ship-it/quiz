@@ -1,7 +1,7 @@
 'use strict';
 const {readFileSync}=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const html=readFileSync(__dirname+'/quiz.html','utf8'), js=html.split('<script>')[1].split('</script>')[0];
-const stub={classList:{remove(){},toggle(){}}}, body={dataset:{}};const c=vm.createContext({document:{body,querySelector:()=>stub,getElementById:id=>id==='timer'||id==='typed'?null:stub},location:{search:'',hash:''},URLSearchParams,setInterval(){},window:{}});
+const stub={classList:{remove(){},toggle(){}}}, body={dataset:{}};const c=vm.createContext({document:{body,querySelector:()=>stub,getElementById:id=>['timer','typed','banana-form','banana-target'].includes(id)?null:stub},location:{search:'',hash:''},URLSearchParams,setInterval(){},window:{}});
 vm.runInContext(js,c);
 function stage(q,settling){return vm.runInContext('estimateStage('+JSON.stringify(q)+','+settling+')',c);}
 const q={value:64,unit:'Felder',guesses:[{name:'<img>',value:65,gap:1},{name:'Rosa',value:40,gap:24}]};
@@ -22,3 +22,17 @@ for(const role of ['player','screen']){
  assert.match(stub.innerHTML,/<strong>B<\/strong><span>Delfin/);
 }
 console.log('Arcade-Layout: dieselben Fragen und Antworttexte in beiden Ansichten.');
+
+function banana(banana,player,phase='result'){
+ return vm.runInContext('bananaStage('+JSON.stringify({phase,banana})+','+player+')',c);
+}
+const available={cost:1,current:[],upcoming:[],targets:['<Nina>']};
+assert.match(banana(available,true),/Schale legen/);
+assert.match(banana(available,true),/&lt;Nina&gt;/);
+assert.doesNotMatch(banana(available,false),/Schale legen/);
+const pending={...available,targets:[],upcoming:[{from:'Luca',to:'<Nina>'}]};
+assert.match(banana(pending,false),/für die nächste Frage/);
+const outcome={...pending,upcoming:[],current:[{from:'Luca',to:'<Nina>',hit:false,loss:1}]};
+for(const player of [true,false])assert.match(banana(outcome,player),/Luca.*eigene[n]? Banane.*−1 Punkt/);
+assert.equal(banana(outcome,true,'end'),'');
+console.log('Bananenschale: Handy-Auswahl und identische Auflösung auf Handy und Spielschirm.');

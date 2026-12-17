@@ -27,7 +27,7 @@ function summary(r,p){
  const target=r.answers;
  return {code:r.code,publicOrigin,phase:r.phase,i:r.i,total:r.questions.length,revealedAt:r.phase==='result'?r.revealedAt:undefined,startsAt:r.startsAt,deadline:r.deadline,now:Date.now(),answered:target.size,
  participants:[...r.players.values()].map(x=>({name:x.name,score:x.score})).sort((a,b)=>b.score-a.score),
- pairing:!!r.pairKey,solo:!!r.solo,controllerOnly:!!r.controllerOnly,controls:!!p&&p.id===r.controller,me:p?.name,selected:p?target.get(p.id):undefined,question:mix.question(r,p)};
+ pairing:!!r.pairKey,solo:!!r.solo,controllerOnly:!!r.controllerOnly,controls:!!p&&p.id===r.controller,me:p?.name,selected:p?target.get(p.id):undefined,question:mix.question(r,p),banana:mix.bananaState(r,p)};
 }
 function timed(r){return r.phase==='question'}
 function advance(r){if(timed(r)&&Date.now()>=r.deadline)mix.close(r)}
@@ -75,7 +75,7 @@ const server=http.createServer(async(req,res)=>{
   const addresses=publicOrigin?[publicOrigin]:ips().map(ip=>'http://'+ip+':'+port);
   const fallback=typeof b.origin==='string'&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(b.origin)?b.origin:'http://localhost:'+port;
   const pairingLink=pairKey?(addresses[0]||fallback)+'/?join='+code+'#leitung='+pairKey:null;
-  rooms.set(code,{code,t,solo,controllerOnly,controller:null,pairKey,pairUntil,created:now,phase:'lobby',i:-1,questions,duration:Math.max(8,Math.min(90,Number(b.duration)||20))*1000,deadline:0,players,answers:new Map()});
+  rooms.set(code,{code,t,solo,controllerOnly,controller:null,pairKey,pairUntil,created:now,phase:'lobby',i:-1,questions,duration:Math.max(8,Math.min(90,Number(b.duration)||20))*1000,deadline:0,players,answers:new Map(),bananas:new Map(),bananaUsed:new Set()});
   return send(200,{code,key:t,addresses,...(pairingLink?{pairingLink,pairingQr:qrData(pairingLink)}:{})});
  }
  const r=rooms.get(String(b.code||''));
@@ -94,6 +94,10 @@ const server=http.createServer(async(req,res)=>{
   if((r.solo&&(!r.controllerOnly||r.players.size>0))||r.players.size>=10)error(429,'Dieser Raum ist voll.');
   if([...r.players.values()].some(x=>x.name.toLowerCase()===name.toLowerCase()))error(409,'Dieser Name ist bereits vergeben.');
   const id=token();r.players.set(id,{id,name,score:0});if(pairs){r.controller=id;r.pairKey=null;}return send(200,{code:r.code,key:id});
+ }
+ if(path==='/api/banana'){
+  if(!p)error(403,'Bitte zuerst beitreten.');
+  mix.throwBanana(r,p,b,error);return send(200,summary(r,p));
  }
  if(path==='/api/answer'){
   if(!p)error(403,'Bitte zuerst beitreten.');

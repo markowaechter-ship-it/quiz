@@ -15,6 +15,29 @@ function startClock(r,phase,text){
  const reading=r.controllerOnly?Math.max(5000,Math.min(15000,Math.ceil(text.length/19)*1000)):0;
  r.phase=phase;r.startsAt=Date.now()+reading;r.deadline=r.startsAt+r.duration;
 }
+const bananaCost=1;
+function canThrowBanana(r){
+ const upcoming=r.questions[r.i+1];
+ return !r.solo&&r.players.size>=2&&(r.phase==='lobby'||r.phase==='result')&&upcoming&&(upcoming.type||'classic')==='classic';
+}
+function bananaState(r,p){
+ if(r.solo||r.players.size<2)return undefined;
+ const list=i=>[...(r.bananas.get(i)?.values()||[])];
+ const display=({from,to,hit,loss})=>({from:r.players.get(from).name,to:r.players.get(to).name,...(hit===undefined?{}:{hit,loss})});
+ const queued=list(r.i+1);
+ const used=p?r.bananaUsed.has(p.id):undefined;
+ return {cost:bananaCost,used,round:r.i+1,targets:p&&!used&&canThrowBanana(r)?[...r.players.values()].filter(x=>x.id!==p.id&&!queued.some(j=>j.to===x.id)).map(x=>x.name):[],
+  upcoming:queued.map(display),current:list(r.i).map(display)};
+}
+function throwBanana(r,p,b,error){
+ if(!canThrowBanana(r)||b.round!==r.i+1)error(409,'Die Bananenschale ist nur vor einer Klassikerfrage verfügbar.');
+ if(r.bananaUsed.has(p.id))error(409,'Du hast deinen Joker schon eingesetzt.');
+ const target=[...r.players.values()].find(x=>x.id!==p.id&&x.name===b.target);
+ if(!target)error(400,'Wähle eine andere Person.');
+ const queued=r.bananas.get(b.round)||new Map();
+ if(queued.has(target.id))error(409,'Diese Person hat für die nächste Frage schon eine Bananenschale.');
+ queued.set(target.id,{from:p.id,to:target.id});r.bananas.set(b.round,queued);r.bananaUsed.add(p.id);
+}
 function close(r){
  const q=r.questions[r.i],type=q.type||'classic';
  const add=(id,n)=>{if(r.players.has(id))r.players.get(id).score+=n};
@@ -22,6 +45,12 @@ function close(r){
  for(const [id,answer] of r.answers){
   if(type==='estimate')add(id,Math.max(0,100-Math.round(100*Math.abs(answer-q.value)/Math.max(1,Math.abs(q.value)))));
   else if(answer===q.correct)add(id,100);
+ }
+ for(const trap of r.bananas.get(r.i)?.values()||[]){
+  trap.hit=r.answers.get(trap.to)!==q.correct;
+  const loser=r.players.get(trap.hit?trap.to:trap.from);
+  trap.loss=Math.min(loser.score,bananaCost);
+  loser.score-=trap.loss;
  }
 }
 function question(r,p){
@@ -40,4 +69,4 @@ function submit(r,p,b,error){
  if(q.type==='estimate'?typeof n!=='number'||!Number.isFinite(n)||Math.abs(n)>1e12:!Number.isInteger(n)||n<0||n>3)error(400,'Antwort ungültig.');
  r.answers.set(p.id,n);
 }
-module.exports={pick,close,question,submit,startClock};
+module.exports={pick,close,question,submit,startClock,bananaState,throwBanana};

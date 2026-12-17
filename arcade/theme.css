@@ -74,3 +74,10 @@ body[data-view=controller] .grid.answers{gap:13px}
   .arcade-sidebar{gap:1.12vw}
   .arcade-card{padding-top:1.15vw;padding-bottom:.55em}
 }
+
+.banana-card{margin:1rem 0;padding:.85rem 1rem;background:#241b0b;color:#fff0ad;border:1px solid #e4bc49;border-radius:.65rem;overflow-wrap:anywhere}
+.banana-card h3{margin:0 0 .35rem;color:#ffdf68}
+.banana-card p{margin:.35rem 0;line-height:1.2}
+.banana-card form{margin:.5rem 0 0}
+.banana-card select{display:block;width:100%;padding:.55rem .7rem;border:1px solid #e4bc49;border-radius:.45rem;background:#171321;color:#fff0ad;font:inherit}
+.banana-card button{margin:.55rem 0 0}

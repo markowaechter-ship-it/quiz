@@ -9,6 +9,10 @@ Auch alleine: grosser Spielschirm, Smartphone als Controller.
 2. Auf dem grossen Bildschirm die Spielseite öffnen, Solo oder Gruppe wählen und den Raum öffnen.
 3. Die Spielleitung scannt zuerst den einmaligen Kopplungs-QR-Code. Danach erscheint der Teilnahme-QR-Code für alle anderen. Jeder Raum hat seine eigene Spielleitung und läuft unabhängig.
 
+## Bananenschale 🍌
+
+In einer Mehrspielerrunde kannst du einmal pro Partie auf dem Handy eine Bananenschale legen, bevor die nächste Klassikerfrage startet. Antwortet die Zielperson falsch oder gar nicht, verliert sie einen Punkt. Antwortet sie richtig, verlierst du stattdessen den Punkt. Niemand fällt unter null Punkte. Pro Frage kann jede Person nur eine Bananenschale abbekommen. Platzierung und Auflösung sieht die ganze Runde auf Handys und Spielschirm. Im Solospiel und vor Schätzduellen ist der Joker nicht verfügbar.
+
 ## GitHub Codespaces
 
 Port 8787 weiterleiten und für einen Test mit Handys auf Public stellen. Beim Start PUBLIC_ORIGIN auf die vollständige HTTPS-Adresse setzen. Der Raumaufbau im Browser braucht kein gemeinsames Passwort.

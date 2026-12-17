@@ -55,5 +55,57 @@ const answer=(p,s,value,status=200)=>api('answer',{...p,i:s.i,phase:s.phase,answ
  await api('control',{...controller,code:oneScreen.code,action:'next'},403);
  await api('join',{code:oneScreen.code,name:'Zu viel'},429);
  assert.equal((await next(onePhone)).phase,'question');
+ // Dedicated, deterministic room: only pre-question placements, one per
+ // player and target, miss/no answer and ricochet, scoring floor and privacy.
+ const known={category:'Test',text:'Zwei plus zwei?',options:['Drei','Vier','Fünf','Sechs'],correct:1};
+ const party=await api('create',{questions:Array.from({length:4},()=>known)});
+ const [a,b,c]=await Promise.all(['Nina','Luca','Kim'].map(name=>api('join',{code:party.code,name})));
+ const plant=(player,target,round,status=200)=>api('banana',{...player,target,round},status);
+ assert.equal((await api('state',party)).banana.targets.length,0);
+ assert.deepEqual((await api('state',a)).banana.targets,['Luca','Kim']);
+ await plant(party,'Luca',0,403);
+ await plant(a,'Nina',0,400);
+ await plant(a,'Luca',1,409);
+ await plant(a,'Luca',0);
+ await plant(a,'Kim',0,409);
+ await plant(c,'Luca',0,409);
+ let screenState=await api('state',party);
+ assert.deepEqual(screenState.banana.upcoming,[{from:'Nina',to:'Luca'}]);
+ assert(!JSON.stringify(screenState).includes(a.key));
+ let turn=await next(party);
+ await plant(c,'Nina',turn.i,409);
+ await answer(a,turn,1);await answer(b,turn,1);await answer(c,turn,1);
+ screenState=await reveal(party);
+ assert.deepEqual(screenState.banana.current,[{from:'Nina',to:'Luca',hit:false,loss:1}]);
+ assert.equal(screenState.participants.find(x=>x.name==='Nina').score,99);
+ await plant(c,'Luca',1);
+ turn=await next(party);
+ await answer(b,turn,0);
+ screenState=await reveal(party);
+ assert.deepEqual(screenState.banana.current,[{from:'Kim',to:'Luca',hit:true,loss:1}]);
+ assert.equal(screenState.participants.find(x=>x.name==='Luca').score,99);
+ await plant(b,'Nina',2);
+ turn=await next(party);
+ screenState=await reveal(party);
+ assert.deepEqual(screenState.banana.current,[{from:'Luca',to:'Nina',hit:true,loss:1}]);
+ assert.equal(screenState.participants.find(x=>x.name==='Nina').score,98);
+
+ const zero=await api('create',{questions:[known]});
+ const zx=await api('join',{code:zero.code,name:'Null'});
+ assert.equal((await api('state',zx)).banana,undefined);
+ const zy=await api('join',{code:zero.code,name:'Zwei'});
+ await plant(zy,'Null',0);await next(zero);
+ const floor=await reveal(zero);
+ assert.equal(floor.banana.current[0].hit,true);
+ assert.equal(floor.banana.current[0].loss,0);
+ assert(floor.participants.every(x=>x.score===0));
+
+ const mixed=await api('create',{mode:'mix'});
+ const m1=await api('join',{code:mixed.code,name:'Eins'});await api('join',{code:mixed.code,name:'Zwei'});
+ await next(mixed);await reveal(mixed);
+ assert.deepEqual((await api('state',m1)).banana.targets,[]);
+ await plant(m1,'Zwei',1,409);
+ assert.equal((await api('state',onePhone)).banana,undefined);
+ console.log('Bananenschale: Timing, Rechte, einmalige Nutzung, Stapelschutz, Treffer, Rückschlag und Nullgrenze geprüft.');
  console.log('Spielmix: Solo-Komplettrunde, zehn Teilnehmende, Schätzpunkte, Lesezeit und Controller-Rechte geprüft.');
  }finally{child.kill()}})().catch(e=>{console.error(e);process.exitCode=1});

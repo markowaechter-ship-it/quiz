@@ -1,4 +1,4 @@
-<!doctype html><html lang="de-CH"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quizfunk Studio · Live-Quiz</title>
+<!doctype html><html lang="de-CH"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pixel-Quiz Arcade · Live-Quiz</title>
 <style>
 :root{color-scheme:dark;--night:#080e1d;--panel:#0d1729;--raised:#152238;--edge:#30415b;--text:#f6f8fc;--muted:#b6c5d7;--mint:#69f0de;--mint-muted:#a7f7e9;--shade:#162a36;--warning:#ffc38d;--radius:1.4rem;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 *{box-sizing:border-box}body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 76% -5%,#152b45 0,transparent 48%),var(--night);color:var(--text);font-size:1rem;line-height:1.5}button,input,textarea{font:inherit}button,a,input,textarea,summary{-webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid white;outline-offset:4px}[hidden]{display:none!important}
@@ -14,8 +14,10 @@ body[data-view="controller"] header,body[data-view="controller"] main{width:min(
 @keyframes slide-pin{from{left:0;opacity:0}to{left:var(--at);opacity:1}}@keyframes lift-in{from{transform:translateY(.34rem);opacity:.35}to{transform:translateY(0);opacity:1}}@media(prefers-reduced-motion:no-preference){button:not(:disabled):hover,.button:hover{filter:brightness(1.15)}.track span{transition:transform .2s linear}.is-settling .pin{animation:slide-pin .6s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--row) * 45ms)}.result-pop{animation:lift-in .35s ease-out both}}
 @media(max-width:540px){header,main{width:calc(100% - 1.15rem)}header{min-height:3.8rem}.brand{gap:.35rem;font-size:.88rem;letter-spacing:.045em}.brand small{padding-left:.38rem;font-size:.58rem}.hero-art{right:-11rem;opacity:.5}.hero{min-height:26rem}.home>div{flex:1 1 9rem}.home>div button{width:100%}.lobby-layout{grid-template-columns:1fr}.qr-tile{justify-self:start}.choice{padding:.55rem .65rem;min-height:3.45rem}.choice strong{flex-basis:1.65rem}.result-round .choice span{font-size:.9rem}.round-meta span:last-child{margin-left:0}}
 </style>
-<header><span class="brand"><b aria-hidden="true">◉</b> QUIZFUNK <small>STUDIO</small></span><nav><button id="sound" aria-pressed="false" hidden>Ton aus</button><button id="home">Startseite</button></nav></header>
-<main><section class="pane" id="app"></section><p class="notice" id="status" role="status"></p></main>
+<link rel="stylesheet" href="/arcade/theme.css">
+<link rel="icon" type="image/png" href="/arcade/coin.png">
+<header><span class="brand"><img src="/arcade/logo.png" alt="Pixel-Quiz Arcade"></span><div class="mast"><strong>PIXEL-QUIZ ARCADE</strong><p>LIVE-QUIZ • 1 BIS 10 SPIELENDE • HANDY ALS CONTROLLER</p></div><nav><button id="sound" aria-pressed="false" hidden>Ton aus</button><button id="home">Startseite</button></nav></header>
+<main><div class="cabinet"><div class="cabinet-title"><i aria-hidden="true"></i><span id="cabinet-caption">ARCADE-GAMEPLAY: LIVE-SPIELANSICHT</span></div><section class="pane" id="app"></section><p class="notice" id="status" role="status"></p></div><aside class="arcade-sidebar" id="arcade-sidebar" aria-label="Arcade-Spielinfo"></aside></main>
 <script>
 const app=document.querySelector('#app'), notice=document.querySelector('#status'), params=new URLSearchParams(location.search);
 const leadKey=new URLSearchParams(location.hash.slice(1)).get('leitung')||'';if(leadKey)history.replaceState(null,'',location.pathname+location.search);
@@ -27,11 +29,20 @@ const wire=(id,fn)=>{if($(id))$(id).onclick=fn};
 const reset=()=>{serial++;role='';key='';code='';state=null;drawKey='';pending=false;inAttempt=false;history.replaceState(null,'','/');$('sound').hidden=true;msg('');home()};
 $('home').onclick=()=>{if(role==='host'&&state?.phase!=='end'&&!confirm('Die Moderationsansicht verlassen? Du kannst sie in diesem Tab mit der Raumadresse wieder öffnen.'))return;reset()};
 async function api(what,data){const r=await fetch('/api/'+what,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(6000)});const d=await r.json();if(!r.ok)throw Error(d.error);return d}
-function skin(view,phase=''){if(document.body){document.body.dataset.view=view;document.body.dataset.phase=phase}}
+function skin(view,phase=''){
+ if(document.body){
+   const was=document.body.dataset;
+   const resetScroll=was.view!==view||((was.phase==='setup'||was.phase==='lobby'||was.phase==='join')&&was.phase!==phase);
+   document.body.dataset.view=view;document.body.dataset.phase=phase;
+   if(resetScroll)document.documentElement?.scrollTo(0,0);
+ }
+ const node=$('cabinet-caption');if(node)node.textContent=view==='controller'?'ARCADE-CONTROLLER':phase==='end'?'ARCADE-FINALE & HIGH SCORE':'ARCADE-GAMEPLAY: LIVE-SPIELANSICHT';
+}
 function home(pref=''){
  skin('home');
  app.classList.remove('result-round');
- app.innerHTML='<div class="hero"><svg class="hero-art" viewBox="0 0 420 420" aria-hidden="true"><circle cx="210" cy="210" r="178"/><circle cx="210" cy="210" r="144"/><circle cx="210" cy="210" r="110"/><circle cx="210" cy="210" r="76"/><path d="M210 6v408M6 210h408M66 66l288 288M354 66 66 354"/><circle class="ping" cx="312" cy="108" r="6"/></svg><div class="k">Die Quizshow für 1 bis 10</div><h1>Eine Frage.<br><span>Alle spielen.</span></h1><p>Der grosse Bildschirm ist die Bühne. Dein Handy ist der Controller.</p><div class="grid home"><div>'+button('create','Spielschirm öffnen')+'</div><div>'+button('solo','Solospiel öffnen',true)+'</div><div>'+button('join','Mitspielen',true)+'</div></div></div>';
+ app.innerHTML='<div class="hero"><div class="k">READY PLAYER ONE</div><h1>Pixel-Quiz<br><span>Arcade</span></h1><p>Der grosse Bildschirm zeigt das Spiel. Dein Handy ist der Controller.</p><div class="grid home"><div>'+button('create','Spielschirm öffnen')+'</div><div>'+button('solo','Solospiel öffnen',true)+'</div><div>'+button('join','Mitspielen',true)+'</div></div></div>';
+ side();
  wire('solo',()=>setup(true));wire('create',()=>setup(false));wire('join',()=>join(pref));
 }
 function join(pref='', pairingKey=''){
@@ -40,7 +51,7 @@ function join(pref='', pairingKey=''){
  $('joinF').onsubmit=async e=>{e.preventDefault();if(inAttempt)return;const turn=serial;inAttempt=true;e.submitter.disabled=true;try{const input=Object.fromEntries(new FormData(e.target));if(pairingKey)input.pairKey=pairingKey;const d=await api('join',input);if(turn===serial)start('player',d.code,d.key)}catch(e){if(turn===serial)msg(e.message)}finally{if(turn===serial){inAttempt=false;if(e.submitter)e.submitter.disabled=false}}};
 }
 async function setup(solo=false){
- skin('screen','setup');
+ skin('screen','setup');side();
  app.innerHTML='<div class="k">Spiel vorbereiten</div><h2>'+(solo?'Solo · Spielmix':'Party · Spielmix')+'</h2><p>Acht Runden: Klassiker und Schätzduell. '+(solo?'Knack deinen eigenen Rekord.':'Bis zu zehn Personen. Die Spielleitung koppelt ihr Handy zuerst und spielt selbst mit.')+'</p><form id="setupF"><label>Sekunden pro Frage<input type="number" name="duration" min="8" max="90" value="20" required></label>'+' '+'<details><summary>Eigene Fragen hinzufügen oder ändern</summary><p>Vier Antworten pro Frage. Bei «correct» zählt die erste Antwort als 0, die vierte als 3.</p><label>Fragen als JSON<textarea name="questions" placeholder="Leer lassen für das Beispielquiz"></textarea></label>'+ '<button type="button" class="secondary" id="example">Beispielfragen laden</button></details><hr><button>'+ (solo?'Solo starten':'Raum öffnen') +'</button></form>';
  wire('example',async()=>{try{const r=await fetch('/api/demo');$('setupF').elements.questions.value=JSON.stringify(await r.json(),null,2)}catch{msg('Beispielfragen konnten nicht geladen werden.')}});
  $('setupF').onsubmit=async e=>{e.preventDefault();if(inAttempt)return;const turn=serial;inAttempt=true;e.submitter.disabled=true;const b=Object.fromEntries(new FormData(e.target));try{if(b.questions.trim()){try{b.questions=JSON.parse(b.questions)}catch{throw new Error('Bitte das JSON-Format der Fragen prüfen.')}}else delete b.questions;b.mode='mix';b.solo=solo;b.controllerOnly=true;b.origin=location.origin;const d=await api('create',b);if(turn===serial){addresses=d.addresses;sessionStorage.setItem('ad'+d.code,JSON.stringify(addresses));sessionStorage.setItem('pair'+d.code,JSON.stringify([d.pairingLink,d.pairingQr]));start('host',d.code,d.key)}}catch(e){if(turn===serial)msg(e.message)}finally{if(turn===serial){inAttempt=false;if(e.submitter)e.submitter.disabled=false}}};
@@ -52,6 +63,24 @@ function start(r,c,k=''){
 }
 function scores(players){return players.length?'<ol class="score">'+players.map((x,i)=>'<li><span>'+(!i||x.score!==players[i-1].score?(i+1):'·')+'. '+esc(x.name)+'</span><strong>'+x.score+' P</strong></li>').join('')+'</ol>':'<p>Noch keine Teilnehmenden.</p>'}
 const fmt=new Intl.NumberFormat('de-CH',{maximumFractionDigits:3});
+const arcadeImg=(icon,cls='')=>'<img class="'+cls+'" src="/arcade/'+icon+'.png" alt="" aria-hidden="true">';
+function podium(players){
+ const medals=['gold','silver','bronze'];
+ return '<div class="podium">'+[1,0,2].map(i=>{
+  const p=players[i];return '<div class="pedestal rank-'+(i+1)+(p?'':' empty')+'">'+arcadeImg(medals[i],'trophy')+'<div><b>'+(p?esc(p.name):'Platz '+(i+1))+'</b><span>'+(p?fmt.format(p.score)+' PTS':'')+'</span></div></div>';
+ }).join('')+'</div>';
+}
+function side(s){
+ const sidebar=$('arcade-sidebar');if(!sidebar)return;
+ const players=s?.participants??[], top=players[0], q=s?.question;
+ sidebar.innerHTML='<section class="arcade-card"><h2>'+(s?.phase==='end'?'ARCADE-FINALE & HIGH SCORE':'ARCADE-RANGLISTE & HIGH SCORE')+'</h2>'+podium(players)+'<div class="arcade-badges"><span>HIGH SCORE</span><b>'+(top?fmt.format(top.score)+' PTS':'NOCH OFFEN')+'</b></div></section>'+
+ '<section class="arcade-card"><h2>ARCADE-SPIELMIX</h2><div class="power-deck">'+[['cut','Klassiker'],['extra','Antwortzeit'],['star','Schätzduell'],['flame','High Score']].map(([icon,label])=>'<div>'+arcadeImg(icon)+'<span>'+label+'</span></div>').join('')+'</div></section>'+
+ '<section class="arcade-card"><h2>ARCADE-STATUS</h2><div class="arcade-chips"><span>QR</span><span>1–10</span><span>A–D</span><span>PTS</span><span>LIVE</span></div></section>'+
+ '<section class="arcade-card side-log"><h2>SPIELINFO</h2><b>'+(q?esc(q.mode)+' · '+esc(q.category):'READY PLAYER ONE')+'</b><br>'+(s?'RAUM '+esc(s.code)+'<br>'+s.participants.length+' VERBUNDEN':'GROSSER BILDSCHIRM<br>HANDY ALS CONTROLLER')+'</section>';
+}
+function playerStrip(s){
+ return '<div class="arcade-strip">'+s.participants.slice(0,3).map((p,i)=>'<div class="arcade-player">'+arcadeImg(['fox','cat','rabbit'][i])+'<div><b>'+esc(p.name)+'</b><span>'+fmt.format(p.score)+' PTS</span></div></div>').join('')+'<div class="arcade-coin">'+arcadeImg('coin')+'<span>'+s.answered+' / '+s.participants.length+'<br>ANTWORTEN</span></div></div>';
+}
 let showAudio=null,soundOn=false,lastChime='';
 function audioButton(){const b=$('sound');b.textContent=soundOn?'Ton an':'Ton aus';b.setAttribute('aria-pressed',String(soundOn));}
 $('sound').onclick=async()=>{try{if(soundOn){soundOn=false;await showAudio.suspend()}else{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio){msg('Ton wird von diesem Browser nicht unterstützt.');return}showAudio=showAudio||new Audio();await showAudio.resume();soundOn=true;msg('')}audioButton()}catch{soundOn=false;audioButton();msg('Ton konnte nicht aktiviert werden.')}};
@@ -80,6 +109,7 @@ function draw(s){
  const host=role==='host', screen=role==='screen'||(host&&s.controllerOnly), player=role==='player'||(host&&s.solo&&!s.controllerOnly), controls=s.controllerOnly?s.controls:host, timed=s.phase==='question';
  skin(player?'controller':'screen',s.phase);
  app.classList.toggle('result-round',s.phase==='result');$('sound').hidden=!screen;
+ if(!player)side(s);
  const top='<div class="row"><span class="k">'+(screen?'Spielschirm':controls?'Controller · Spielleitung':esc(s.me||'Dein Controller'))+'</span>'+(timed?'<span class="pill">Raum '+esc(code)+'</span>':'<span class="pill">Raum '+esc(code)+'</span>')+'</div>';
  let view=top;
  if(s.phase==='lobby'&&s.pairing){
@@ -100,15 +130,16 @@ function draw(s){
   view+='</div><div class="roster"><div class="roster-head">'+s.participants.length+' dabei</div>'+s.participants.map(x=>'<span class="pill">'+esc(x.name)+'</span>').join('')+'</div>';
  }else if(s.phase==='end'){
   if(s.solo){const points=s.participants[0]?.score||0, key='quizfunk-solo-record', prev=player?Number(localStorage.getItem(key)||0):0;if(player&&points>prev)localStorage.setItem(key,String(points));view+='<div class="k">Solo · Endstand</div><h1>'+points+' Punkte</h1>'+(player?'<p>Rekord auf diesem Handy: '+Math.max(points,prev)+' Punkte.</p>':'')+button('finish','Zur Startseite',true);}
-  else view+='<div class="k">Endstand</div><h1>'+(s.participants.length?esc(s.participants[0].name)+(s.participants.filter(x=>x.score===s.participants[0].score).length>1?' & weitere teilen Platz 1!':' gewinnt!'):'Quiz beendet')+'</h1>'+scores(s.participants)+button('finish','Zur Startseite',true);
+  else view+='<div class="k">GAME OVER · ENDSTAND</div><h1>'+(s.participants.length?esc(s.participants[0].name)+(s.participants.filter(x=>x.score===s.participants[0].score).length>1?' & weitere teilen Platz 1!':' gewinnt!'):'Quiz beendet')+'</h1>'+(!player?podium(s.participants):'')+scores(s.participants)+button('finish','Zur Lobby',true);
  }else{
   const q=s.question, closed=s.phase==='result';
-  view+='<div class="round-meta"><b>'+esc(q.mode)+'</b><span>'+esc(q.category)+'</span><span>Runde '+(s.i+1)+' / '+s.total+'</span></div>';
+  view='<div class="round-meta"><span>LEVEL '+(Math.floor(s.i/4)+1)+'-'+(s.i%4+1)+' · FRAGE '+(s.i+1)+' / '+s.total+'</span><b>HIGH SCORE: '+fmt.format(s.participants[0]?.score??0)+'</b><span>'+esc(player?s.me||'Controller':q.mode)+' <span class="meta-sep">|</span> '+esc(player?q.mode:code)+'</span></div><div class="round-content">';
+  view+='<h2 class="question"><em>FRAGE '+(s.i+1)+':</em> '+esc(q.text)+'</h2>';
   const locked=!player||closed||reading||s.selected!==undefined;
   if(timed) view+=reading
    ? '<p class="readnote" role="status">'+(player?'Erst lesen. Die Eingabe öffnet gleich.':'Lesezeit · Antworten gleich möglich')+'</p>'
-   : '<div class="clockline"><strong id="timer" role="timer" aria-label="Verbleibende Antwortzeit"></strong><div class="track" id="clockbar" aria-hidden="true"><span id="clockfill"></span></div></div>';
-  view+='<h2 class="question">'+esc(q.text)+'</h2>';
+   : '<div class="clockline">'+arcadeImg('watch','watch')+'<strong id="timer" role="timer" aria-label="Verbleibende Antwortzeit"></strong><div class="track" id="clockbar" aria-hidden="true"><span id="clockfill"></span></div></div>';
+  else view+='<p class="readnote round-outcome" role="status">RUNDE AUFGELÖST</p>';
   if(q.type==='estimate'){
     if(closed){
      if(screen||!player){view+=estimateStage(q,settling);if(!settling&&Date.now()+s.offset-s.revealedAt<2500)chime(code,s.i,s.revealedAt);}
@@ -121,13 +152,13 @@ function draw(s){
     const entries=q.options.map((text,id)=>({text,id,truth:q.correct===id,votes:q.counts?.[id]}));
     view+='<div class="grid answers '+(player?'player':'')+'">';
     entries.forEach((opt,i)=>{const inert=locked||opt.own, cl='choice'+(inert?' static':'')+(closed&&opt.truth?' good':'')+(s.selected===opt.id?' picked':'');
-      view+='<button class="'+cl+'" id="a'+opt.id+'"'+(inert?' disabled':'')+'><strong>'+String.fromCharCode(65+i)+'</strong><span>'+esc(opt.text)+(closed?(opt.truth?' ✓':'')+' · '+opt.votes:'')+'</span></button>';});
+      view+='<button class="'+cl+'" id="a'+opt.id+'"'+(inert?' disabled':'')+'><strong>'+String.fromCharCode(65+i)+'</strong><span>'+esc(opt.text)+'</span>'+(closed?'<small class="answer-badge">'+(opt.truth?'RICHTIG!<br>+100 PTS':opt.votes+' Stimmen')+'</small>':'')+'</button>';});
     view+='</div>';
   }
-  view+='<p class="status-line">'+s.answered+' von '+s.participants.length+' Antworten</p>'+(player&&s.selected!==undefined?'<div class="registered" role="status">✓ Antwort gespeichert</div>':'');
-  if(screen&&s.solo)view+='<p>Handy verbunden. Starte das Solospiel auf deinem Handy.</p>';
+  view+=player?'<p class="status-line">'+s.answered+' von '+s.participants.length+' Antworten</p>'+(s.selected!==undefined?'<div class="registered" role="status">✓ Antwort gespeichert</div>':''):'';
+
   if(controls)view+=closed&&!settling?button('next',s.i+1===s.total?'Endstand zeigen':'Nächste Runde'):!s.solo&&!reading&&!closed?button('reveal','Jetzt auflösen',true):'';
-  if(closed&&!settling&&!s.solo&&(!player||!s.controllerOnly))view+='<hr><h2>Zwischenstand</h2>'+scores(s.participants);
+  view+='</div>'+(!player?playerStrip(s):'');
 
  }
  app.innerHTML=view;tick();if(previous[0]===s.phase&&previous[1]===s.i&&draft&&$('typed'))$('typed').elements.answer.value=draft;
@@ -140,7 +171,7 @@ function draw(s){
 function tick(){
  if(!state||!$('timer'))return;
  const remaining=Math.max(0,state.deadline-(Date.now()+state.offset)), duration=state.deadline-state.startsAt;
- $('timer').textContent=Math.ceil(remaining/1000)+' s';
+ $('timer').textContent=Math.ceil(remaining/1000)+'s';
  $('clockfill').style.transform='scaleX('+Math.min(1,remaining/Math.max(1,duration))+')';
  $('clockbar').classList.toggle('urgent',remaining<=5000);
 }

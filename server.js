@@ -4,6 +4,7 @@ const mix=require('./spielmix'),qrcode=require('qrcode-generator');
 const html=fs.readFileSync(__dirname+'/quiz.html'), demo=require('./fragen.json'), rooms=new Map();
 const token=()=>crypto.randomBytes(24).toString('hex');
 const ips=()=>{try{return Object.values(os.networkInterfaces()).flat().filter(x=>x.family==='IPv4'&&!x.internal).map(x=>x.address)}catch{return []}};
+const arcadeTypes={css:'text/css; charset=utf-8',png:'image/png',webp:'image/webp',ttf:'font/ttf'};
 const port=Number(process.env.PORT||8787), ttl=6*3600e3;
 const publicOrigin=process.env.PUBLIC_ORIGIN?new URL(process.env.PUBLIC_ORIGIN).origin:'';
 const hostPassword=process.env.HOST_PASSWORD||'';
@@ -37,11 +38,13 @@ function checkQuestions(q){
 }
 async function body(req){let chunks=[],size=0;for await(const c of req){size+=c.length;if(size>65536)error(413,'Das Quiz ist zu gross.');chunks.push(c)}try{return JSON.parse(Buffer.concat(chunks).toString()||'{}')??{}}catch{error(400,'Ungültige Eingabe.');}}
 const server=http.createServer(async(req,res)=>{
- const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"};
+ const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"};
  function send(status,data,type='application/json; charset=utf-8'){res.writeHead(status,{...headers,'Content-Type':type});res.end(type.startsWith('application/json')?JSON.stringify(data):data)}
  try{
  const u=new URL(req.url,'http://localhost'), path=u.pathname;
  if(req.method==='GET'&&path==='/')return send(200,html,'text/html; charset=utf-8');
+ const arc=path.match(/^\/arcade\/([a-z0-9-]+)\.(css|png|webp|ttf)$/);
+ if(req.method==='GET'&&arc){try{return send(200,fs.readFileSync(__dirname+path),arcadeTypes[arc[2]])}catch(e){if(e.code!=='ENOENT')throw e;error(404,'Nicht gefunden.');}}
  if(req.method==='GET'&&path==='/api/config')return send(200,{protectedHost:Boolean(hostPassword)});
  if(req.method==='GET'&&path==='/api/demo')return send(200,demo);
  if(req.method==='GET'&&path==='/api/qr'){

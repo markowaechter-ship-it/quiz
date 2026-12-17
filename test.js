@@ -10,7 +10,8 @@ async function api(route,data,status=200){
 }
 (async()=>{
  try {
-  await ready;assert.match(await (await fetch(origin)).text(),/QUIZFUNK/);
+  await ready;assert.match(await (await fetch(origin)).text(),/PIXEL-QUIZ ARCADE/);
+  for(const [asset,type] of [['theme.css','text/css'],['logo.png','image/png'],['vt323.ttf','font/ttf']]){const r=await fetch(origin+'/arcade/'+asset);assert.equal(r.status,200);assert.ok(r.headers.get('content-type').startsWith(type));assert.ok((await r.arrayBuffer()).byteLength>100);}
   assert.equal((await (await fetch(origin+'/api/config')).json()).protectedHost,true);
   await api('create',{},403);
   const q=await (await fetch(origin+'/api/demo')).json();assert.equal(q.length,10);

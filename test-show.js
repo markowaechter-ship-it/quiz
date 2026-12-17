@@ -21,4 +21,4 @@ for(const role of ['player','screen']){
  assert.match(stub.innerHTML,/<strong>A<\/strong><span>Walhai/);
  assert.match(stub.innerHTML,/<strong>B<\/strong><span>Delfin/);
 }
-console.log('Studio-Layout: dieselben Fragen und Antworttexte in beiden Ansichten.');
+console.log('Arcade-Layout: dieselben Fragen und Antworttexte in beiden Ansichten.');

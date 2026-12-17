@@ -81,3 +81,8 @@ body[data-view=controller] .grid.answers{gap:13px}
 .banana-card form{margin:.5rem 0 0}
 .banana-card select{display:block;width:100%;padding:.55rem .7rem;border:1px solid #e4bc49;border-radius:.45rem;background:#171321;color:#fff0ad;font:inherit}
 .banana-card button{margin:.55rem 0 0}
+
+.show-cue{margin:.6rem 0;padding:.65rem .85rem;background:#191333;border:1px solid #aa81ff;border-radius:.55rem;color:#f6eaff;line-height:1.25}
+.show-cue b{display:block;margin-bottom:.2rem;color:#d9bfff;font-size:.82em;letter-spacing:.08em}
+.show-punchline{border-color:#ffcc65;background:#261935}
+.show-standings{margin:.7rem 0}

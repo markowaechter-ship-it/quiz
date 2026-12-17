@@ -27,7 +27,7 @@ function summary(r,p){
  const target=r.answers;
  return {code:r.code,publicOrigin,phase:r.phase,i:r.i,total:r.questions.length,revealedAt:r.phase==='result'?r.revealedAt:undefined,startsAt:r.startsAt,deadline:r.deadline,now:Date.now(),answered:target.size,
  participants:[...r.players.values()].map(x=>({name:x.name,score:x.score})).sort((a,b)=>b.score-a.score),
- pairing:!!r.pairKey,solo:!!r.solo,controllerOnly:!!r.controllerOnly,controls:!!p&&p.id===r.controller,me:p?.name,selected:p?target.get(p.id):undefined,question:mix.question(r,p),banana:mix.bananaState(r,p)};
+ pairing:!!r.pairKey,solo:!!r.solo,show:r.show,remote:r.remote,game:r.game,controllerOnly:!!r.controllerOnly,controls:!!p&&p.id===r.controller,me:p?.name,selected:p?target.get(p.id):undefined,question:mix.question(r,p),banana:mix.bananaState(r,p)};
 }
 function timed(r){return r.phase==='question'}
 function advance(r){if(timed(r)&&Date.now()>=r.deadline)mix.close(r)}
@@ -63,19 +63,24 @@ const server=http.createServer(async(req,res)=>{
  const b=await body(req), now=Date.now();
  if(path==='/api/create'){
   allow(req,'create',12);
+  if(b.remote===true&&b.controllerOnly!==true)error(400,'Ungültige Spielansicht.');
   if(publicOrigin&&b.controllerOnly!==true&&!hostPassword)error(400,'Öffne den Raum über den Spielschirm.');
   if(b.controllerOnly!==true&&hostPassword&&!safeEqual(String(b.password||''),hostPassword))error(403,'Das Moderationspasswort stimmt nicht.');
   for(const [key,r] of rooms)if(expired(r,now))rooms.delete(key);
   if(rooms.size>=50)error(429,'Zu viele laufende Räume.');
   let code;do{code=String(crypto.randomInt(100000,1000000))}while(rooms.has(code));
-  const t=token(),solo=b.solo===true,controllerOnly=b.controllerOnly===true,questions=b.questions?checkQuestions(b.questions):b.mode==='mix'?mix.pick(classics):checkQuestions(demo);
+  const t=token(),solo=b.solo===true,controllerOnly=b.controllerOnly===true,remote=controllerOnly&&b.remote===true,show=!b.questions&&b.mode==='show';
+  const questions=b.questions?checkQuestions(b.questions):show?mix.pickShow(classics,solo):b.mode==='mix'?mix.pick(classics):checkQuestions(demo);
+  const hostName=remote?String(b.name||(solo?'Du':'')).trim().slice(0,22):'';
+  if(remote&&!hostName)error(400,'Bitte einen Spitznamen eingeben.');
   const players=new Map();
   if(solo&&!controllerOnly)players.set(t,{id:t,name:'Du',score:0});
-  const pairKey=controllerOnly?token():null,pairUntil=now+5*60e3;
+  if(remote)players.set(t,{id:t,name:hostName,score:0});
+  const pairKey=controllerOnly&&!remote?token():null,pairUntil=now+5*60e3;
   const addresses=publicOrigin?[publicOrigin]:ips().map(ip=>'http://'+ip+':'+port);
   const fallback=typeof b.origin==='string'&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(b.origin)?b.origin:'http://localhost:'+port;
   const pairingLink=pairKey?(addresses[0]||fallback)+'/?join='+code+'#leitung='+pairKey:null;
-  rooms.set(code,{code,t,solo,controllerOnly,controller:null,pairKey,pairUntil,created:now,phase:'lobby',i:-1,questions,duration:Math.max(8,Math.min(90,Number(b.duration)||20))*1000,deadline:0,players,answers:new Map(),bananas:new Map(),bananaUsed:new Set()});
+  rooms.set(code,{code,t,solo,show,remote,game:0,controllerOnly,controller:remote?t:null,pairKey,pairUntil,created:now,phase:'lobby',i:-1,questions,duration:Math.max(8,Math.min(90,Number(b.duration)||20))*1000,deadline:0,players,answers:new Map(),bananas:new Map(),bananaUsed:new Set()});
   return send(200,{code,key:t,addresses,...(pairingLink?{pairingLink,pairingQr:qrData(pairingLink)}:{})});
  }
  const r=rooms.get(String(b.code||''));
@@ -105,9 +110,15 @@ const server=http.createServer(async(req,res)=>{
  }
  if(path!=='/api/control')error(404,'Nicht gefunden.');
  if(!h)error(403,'Nur die Moderation kann das Spiel steuern.');
- if(b.action==='reveal'&&timed(r)){if(Date.now()<r.startsAt)error(409,'Die Lesezeit läuft noch.');mix.close(r);}
+ if(b.action==='rematch'&&r.phase==='end'&&r.show){
+  r.previousQuestions=r.questions;r.questions=mix.pickShow(classics,r.solo||r.players.size<2,r.previousQuestions);r.phase='lobby';r.i=-1;r.game++;
+  r.answers.clear();r.bananas.clear();r.bananaUsed.clear();r.deadline=0;r.startsAt=0;
+  for(const x of r.players.values())x.score=0;
+ }
+ else if(b.action==='reveal'&&timed(r)){if(Date.now()<r.startsAt)error(409,'Die Lesezeit läuft noch.');if(r.show&&r.answers.size<r.players.size)error(409,'Warte auf alle Antworten oder den Ablauf des Timers.');mix.close(r);}
  else if(b.action==='next'&&(r.phase==='lobby'||r.phase==='result')){
   if(r.controllerOnly&&r.phase==='result'&&r.questions[r.i].type==='estimate'&&Date.now()-r.revealedAt<1350)error(409,'Die Auflösung läuft noch.');
+  if(r.show&&r.phase==='lobby'&&!r.solo&&r.questions.some(q=>q.type==='crowd')!==(r.players.size>=2))r.questions=mix.pickShow(classics,r.players.size<2,r.previousQuestions);
   if(r.i+1===r.questions.length)r.phase='end';
   else{r.i++;r.answers.clear();const q=r.questions[r.i];mix.startClock(r,'question',q.text+(q.options?' '+q.options.join(' '):''));}
  }else error(409,'Diese Aktion ist gerade nicht möglich.');

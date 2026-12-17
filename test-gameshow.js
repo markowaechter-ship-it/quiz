@@ -1,0 +1,82 @@
+'use strict';
+const assert=require('node:assert/strict'),{spawn}=require('node:child_process');
+const port=18789, game=spawn(process.execPath,[__dirname+'/server.js'],{
+ env:{...process.env,PORT:String(port),PUBLIC_ORIGIN:'',HOST_PASSWORD:''},
+ stdio:['ignore','pipe','inherit'],
+});
+const ready=new Promise((resolve,reject)=>{game.stdout.once('data',resolve);game.once('exit',c=>reject(Error('Server exited '+c)))});
+async function api(path,data,status=200){
+ const r=await fetch('http://127.0.0.1:'+port+'/api/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
+ const j=await r.json();assert.equal(r.status,status,JSON.stringify(j));return j;
+}
+const control=(h,action,status)=>api('control',{...h,action},status);
+const answer=(p,s,value)=>api('answer',{...p,i:s.i,answer:value});
+const state=p=>api('state',p);
+const join=(h,name)=>api('join',{code:h.code,name});
+async function play(){
+ const h=await api('create',{mode:'show'}), a=await join(h,'A'),b=await join(h,'B'),c=await join(h,'C');
+ const guest={code:h.code};const first=new Set(),types=[];
+ let scoreBefore;
+ for(let i=0;i<8;i++){
+  if(i===0)await api('banana',{...a,target:'B',round:0});
+  const s=await control(h,'next');
+  const q=s.question;
+  types.push(q.type);first.add(q.text);
+  assert.equal(q.correct,undefined);
+  assert.equal(q.value,undefined);
+  assert.equal(q.comment,undefined);
+  assert.equal((await state(guest)).selected,undefined);
+  if(i===0){assert(q.cue);await control(h,'reveal',409);}
+  await answer(a,s,0);await answer(b,s,0);await answer(c,s,1);
+  const r=await control(h,'reveal');
+  assert.match(r.question.comment,/\S/);
+  if(q.type==='crowd'){
+   assert.deepEqual(r.question.winners,[0]);assert.deepEqual(r.question.counts,[2,1,0,0]);
+   for(const user of r.participants){
+    const prev=s.participants.find(x=>x.name===user.name);
+    assert.equal(user.score-prev.score,user.name==='C'?0:100);
+   }
+  }
+  if(i===7){
+   assert.equal(r.question.points,200);
+   const n=r.question.correct===0?2:r.question.correct===1?1:0;
+   assert.equal(r.participants.reduce((t,p)=>t+p.score,0)-scoreBefore,200*n);
+  }
+  scoreBefore=r.participants.reduce((t,p)=>t+p.score,0);
+ }
+ assert.deepEqual(types,['classic','estimate','weird','classic','crowd','estimate','classic','classic']);
+ const end=await control(h,'next');assert.equal(end.phase,'end');
+ await control(a,'rematch',403);
+ const rematch=await control(h,'rematch');
+ assert.equal(rematch.phase,'lobby');assert.equal(rematch.game,1);
+ assert(rematch.participants.length===3&&rematch.participants.every(x=>x.score===0));
+ assert.equal((await state(a)).banana.used,false);
+ for(let i=0;i<8;i++){
+  const s=await control(h,'next');assert(!first.has(s.question.text));
+  for(const p of [a,b,c])await answer(p,s,i===4?0:1);
+  const r=await control(h,'reveal');if(i===4)assert.deepEqual(r.question.winners,[0]);
+ }
+ const solo=await api('create',{mode:'show',solo:true});
+ let weird=0;
+ for(let i=0;i<8;i++){const s=await control(solo,'next');assert.notEqual(s.question.type,'crowd');if(s.question.type==='weird')weird++;assert.equal((await answer(solo,s,0)).phase,'result');}
+ assert.equal(weird,2);
+}
+async function online(){
+ const h=await api('create',{mode:'show',controllerOnly:true,remote:true,name:'Nina'});
+ assert.equal(h.pairingLink,undefined);
+ const b=await join(h,'Luca');
+ const screen={code:h.code};
+ assert.equal((await state(h)).controls,true);
+ assert.equal((await state(b)).controls,false);
+ assert.equal((await state(screen)).me,undefined);
+ assert.equal((await state(screen)).participants.length,2);
+ await control(screen,'next',403);
+ const s=await control(h,'next');
+ for(const viewer of [h,b,screen])assert.deepEqual((await state(viewer)).question,s.question);
+ const solo=await api('create',{mode:'show',controllerOnly:true,remote:true,solo:true});
+ assert.equal((await state(solo)).me,'Du');
+}
+(async()=>{try{
+ await ready;await Promise.all([play(),online()]);
+ console.log('Gameshow: Handy-Lobby, unabhängiger Spielschirm, Solo, acht Runden, Mehrheitswertung, Finale und Revanche ohne Wiederholungen geprüft.');
+}finally{game.kill()}})().catch(e=>{console.error(e);process.exitCode=1});

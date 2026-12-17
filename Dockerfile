@@ -3,7 +3,7 @@ WORKDIR /app
 ENV NODE_ENV=production PORT=8787
 COPY --chown=node:node package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
-COPY --chown=node:node server.js spielmix.js quiz.html fragen.json fragenpool.json ./
+COPY --chown=node:node server.js spielmix.js gameshow.js quiz.html fragen.json fragenpool.json ./
 COPY --chown=node:node arcade ./arcade
 COPY --chown=node:node fragenpakete ./fragenpakete
 USER node

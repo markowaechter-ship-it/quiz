@@ -1,13 +1,15 @@
 # Quizfunk
 
-Quiz mit Klassiker und Schätzduell für 1–10 Personen.
-Auch alleine: grosser Spielschirm, Smartphone als Controller.
+Pixel-Quiz ist eine Gameshow für 1–10 Personen: Klassiker, Schätzduelle, Denkfallen, Gruppenabstimmung und Doppelt-Finale. Der Spielschirm ist optional.
 
 ## Start
 
 1. npm ci und danach npm start ausführen (Node.js 18+).
-2. Auf dem grossen Bildschirm die Spielseite öffnen, Solo oder Gruppe wählen und den Raum öffnen.
-3. Die Spielleitung scannt zuerst den einmaligen Kopplungs-QR-Code. Danach erscheint der Teilnahme-QR-Code für alle anderen. Jeder Raum hat seine eigene Spielleitung und läuft unabhängig.
+2. Mobil: «Raum am Handy starten» wählen und den Teilnahmelink teilen. Alle sehen Fragen, Timer, Auflösungen und Zwischenstand auf dem eigenen Handy. Für Solo «Solospiel öffnen» wählen.
+3. Grosser Bildschirm: «Spielschirm öffnen» wählen. Die Spielleitung koppelt zuerst ihr Handy. Danach erscheint der öffentliche Teilnahme-QR-Code für die Gruppe. Mobil erstellte Räume können alternativ den optionalen Spielschirm-Link benutzen.
+4. Nach dem Finale startet die Spielleitung die Revanche mit derselben Gruppe und neuen Fragen. Punkte und Joker werden zurückgesetzt.
+
+In «Was tippt die Runde?» erhalten die meistgewählten Antworten Punkte (bei Gleichstand zählen alle Erstplatzierten). Solo wird die Gruppenrunde durch eine zweite Denkfalle ersetzt. Das Finale gibt 200 statt 100 Punkte für eine richtige Antwort.
 
 ## Bananenschale 🍌
 

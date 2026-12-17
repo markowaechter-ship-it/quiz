@@ -36,3 +36,20 @@ const outcome={...pending,upcoming:[],current:[{from:'Luca',to:'<Nina>',hit:fals
 for(const player of [true,false])assert.match(banana(outcome,player),/Luca.*eigene[n]? Banane.*−1 Punkt/);
 assert.equal(banana(outcome,true,'end'),'');
 console.log('Bananenschale: Handy-Auswahl und identische Auflösung auf Handy und Spielschirm.');
+
+const showOpen={...stageState,show:true,game:0,question:{mode:'Was tippt die Runde?',type:'crowd',category:'Party',text:'Schlimmster Mitbewohner?',options:['Ziege','Papagei','Waschbär','Lama'],cue:'Tippe wie die anderen.',points:100}};
+const showClosed={...showOpen,phase:'result',question:{...showOpen.question,winners:[2],counts:[1,0,2,0],comment:'Das hat der Waschbär nicht kommen sehen.'}};
+for(const role of ['player','screen']){
+ vm.runInContext('role='+JSON.stringify(role)+';drawKey="";draw('+JSON.stringify(showOpen)+')',c);
+ assert.match(stub.innerHTML,/Tippe wie die anderen/);
+ assert.doesNotMatch(stub.innerHTML,/MEHRHEIT|kommen sehen/);
+ vm.runInContext('draw('+JSON.stringify(showClosed)+')',c);
+ assert.match(stub.innerHTML,/Waschbär.*MEHRHEIT/);
+ assert.match(stub.innerHTML,/Das hat der Waschbär nicht kommen sehen/);
+ if(role==='player')assert.match(stub.innerHTML,/Zwischenstand ansehen/);
+}
+vm.runInContext('role="player";code="123456";drawKey="";draw({phase:"lobby",controls:true,controllerOnly:true,remote:true,show:true,participants:[],publicOrigin:"https://quiz.example"})',c);
+assert.match(stub.innerHTML,/https:\/\/quiz.example\/\?join=123456/);
+assert.match(stub.innerHTML,/https:\/\/quiz.example\/\?screen=123456/);
+assert.match(stub.innerHTML,/Teilnahmelink kopieren/);
+console.log('Gameshow-Ansicht: Moderation, Mehrheitsauflösung und getrennte Links sichtbar.');

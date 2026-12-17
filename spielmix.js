@@ -1,16 +1,12 @@
 'use strict';
 const {randomInt}=require('node:crypto');
-const show=require('./gameshow'),pact=require('./pakt'),retry=require('./zweite-chance'),ladder=require('./ladder'),stechen=require('./stechen');
-const rounds=[
- {type:'estimate',category:'Vögel & andere Tiere',text:'Wie viele Herzen hat ein Oktopus?',value:3,unit:'Herzen'},
- {type:'estimate',category:'Brett- & Denkspiele',text:'Wie viele Felder hat ein normales Schachbrett?',value:64,unit:'Felder'},
- {type:'estimate',category:'Schweiz: Kultur & Symbole',text:'Wie viele Kantone hat die Schweiz?',value:26,unit:'Kantone'},
- {type:'estimate',category:'Physik',text:'Bei wie vielen Grad Celsius gefriert reines Wasser bei normalem Luftdruck?',value:0,unit:'°C'},
-];
+const verlauf=require('./verlauf'),show=require('./gameshow'),pact=require('./pakt'),retry=require('./zweite-chance'),ladder=require('./ladder'),stechen=require('./stechen');
+// Estimate questions: shared bank (also used for the tiebreak).
+const rounds=require('./schaetzfragen.json');
 const modes={classic:'Klassiker',estimate:'Schätzduell',weird:'Denkfalle',crowd:'Was tippt die Runde?'};
-function pick(demo){
- const classics=demo.slice();for(let i=classics.length-1;i>0;i--){const j=randomInt(i+1);[classics[i],classics[j]]=[classics[j],classics[i]];}
- return rounds.flatMap((round,i)=>[classics[i],round]);
+function pick(demo,avoid=new Set()){
+ const classics=verlauf.take(demo,4,avoid), estimates=verlauf.take(rounds,4,avoid);
+ return estimates.flatMap((round,i)=>[classics[i],round]);
 }
 const pickShow=(pool,solo,prior)=>show.pick(pool,rounds,solo,prior);
 const tally=(q,answers)=>q.options.map((_,i)=>answers.filter(n=>n===i).length);

@@ -77,6 +77,12 @@ function requireAvatar(form){
 
 const resumeKey='pixel-quiz-last-room';
 let fails=0,resumeAt=0,scoreFrame=0,lastPresentation='',lastQuestion=null;
+// Questions this device has already seen, as short hashes (same djb2 hash as
+// verlauf.js on the server). Sent when creating a room so they come later.
+const playedKey='pixel-quiz-played';
+function questionHash(text){let h=5381;const t=String(text||'').trim().toLowerCase();for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))>>>0;return h.toString(36);}
+function playedQuestions(){try{const list=JSON.parse(storage('local','getItem',playedKey)||'[]');return Array.isArray(list)?list.slice(-800):[];}catch{return [];}}
+function rememberQuestion(text){if(!text)return;const h=questionHash(text),list=playedQuestions();if(list[list.length-1]===h||list.includes(h))return;list.push(h);storage('local','setItem',playedKey,JSON.stringify(list.slice(-800)));}
 function storage(area,method,...args){try{return (area==='tab'?sessionStorage:localStorage)[method](...args);}catch{return null;}}
 function resumeTicket(c){
  try{
@@ -182,7 +188,7 @@ async function openGame(input,trigger){
  try{
   const b={...input,duration:Number(input.duration)||defaultDuration,mode:input.ladder?'ladder':'show',controllerOnly:true,remote:true,origin:location.origin};
   if(input.questions?.trim()){try{b.questions=JSON.parse(input.questions)}catch{throw Error('Bitte das JSON-Format der Fragen prüfen.')}}else delete b.questions;
-  room=await api('create',b);
+  room=await api('create',{...b,played:playedQuestions()});
   if(turn===serial&&input.solo)await api('control',{code:room.code,key:room.key,action:'next'});
   if(turn===serial)start('player',room.code,room.key);
  }catch(e){if(turn===serial)msg(e.message);}
@@ -531,6 +537,7 @@ function draw(s,before){
  app.classList.toggle('reveal-seq',sequenced);app.classList.toggle('remote-result',remote&&s.phase==='result');
  if(sequenced)app.style?.setProperty?.('--t',-Math.max(0,Date.now()+s.offset-(s.revealedAt??0))+'ms');
  showIntro(s);
+ if(s.phase==='question'&&s.question?.text)rememberQuestion(s.question.text);
  window.PixelSprites?.hydrate(app,{left:()=>state?state.deadline-(Date.now()+state.offset):0,total:()=>state?state.deadline-state.startsAt:1});
  if(s.phase==='end'){const endId=[s.code,s.game].join(':');if(lastEnd!==endId){lastEnd=endId;window.PixelShow?.confetti(90);window.PixelAudio?.play?.({id:'end:'+endId,kind:'finale'});}}
  wire('view-full',()=>setViewMode('full'));wire('view-remote',()=>setViewMode('remote'));

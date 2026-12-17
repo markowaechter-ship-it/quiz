@@ -38,7 +38,8 @@ function difficulty(q){
  return Math.min(10,Math.max(0,score));
 }
 
-function pick(pool,previous=[]){
+function pick(pool,previous=[],played=new Set()){
+ const verlauf=require('./verlauf'), old=q=>played.has(verlauf.key(q.text))||verlauf._recent.has(verlauf.key(q.text));
  const avoid=new Set(previous.map(q=>key(q.text))), seen=new Set();
  const unique=pool.filter(q=>{
   const k=key(q.text);
@@ -52,7 +53,9 @@ function pick(pool,previous=[]){
   const from=Math.floor(i*ranked.length/steps.length),to=Math.floor((i+1)*ranked.length/steps.length);
   const band=ranked.slice(from,to).filter(e=>!chosen.has(e));
   const remaining=ranked.filter(e=>!chosen.has(e));
-  const eligible=remaining.filter(e=>!avoid.has(key(e.q.text)));
+  const unseen=remaining.filter(e=>!avoid.has(key(e.q.text)));
+  const fresh0=unseen.filter(e=>!old(e.q));
+  const eligible=fresh0.length?fresh0:unseen;
   // Do not repeat a previous question while any unseen material is still available.
   const all=eligible.length?eligible:remaining;
   const fresh=all.filter(e=>!categories.has(e.q.category));

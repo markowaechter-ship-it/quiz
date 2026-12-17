@@ -1,0 +1,282 @@
+[
+ {
+  "type": "estimate",
+  "category": "Vögel & andere Tiere",
+  "text": "Wie viele Herzen hat ein Oktopus?",
+  "value": 3,
+  "unit": "Herzen"
+ },
+ {
+  "type": "estimate",
+  "category": "Brett- & Denkspiele",
+  "text": "Wie viele Felder hat ein normales Schachbrett?",
+  "value": 64,
+  "unit": "Felder"
+ },
+ {
+  "type": "estimate",
+  "category": "Schweiz: Kultur & Symbole",
+  "text": "Wie viele Kantone hat die Schweiz?",
+  "value": 26,
+  "unit": "Kantone"
+ },
+ {
+  "type": "estimate",
+  "category": "Physik",
+  "text": "Bei wie vielen Grad Celsius gefriert reines Wasser bei normalem Luftdruck?",
+  "value": 0,
+  "unit": "°C"
+ },
+ {
+  "type": "estimate",
+  "category": "Musik & Instrumente",
+  "text": "Wie viele Tasten hat ein klassisches Klavier?",
+  "value": 88,
+  "unit": "Tasten"
+ },
+ {
+  "type": "estimate",
+  "category": "Körper & Gesundheit",
+  "text": "Wie viele Knochen hat ein erwachsener Mensch?",
+  "value": 206,
+  "unit": "Knochen"
+ },
+ {
+  "type": "estimate",
+  "category": "Geschichte",
+  "text": "In welchem Jahr fiel die Berliner Mauer?",
+  "value": 1989,
+  "unit": ""
+ },
+ {
+  "type": "estimate",
+  "category": "Schweiz: Orte & Landschaft",
+  "text": "Wie hoch ist das Matterhorn?",
+  "value": 4478,
+  "unit": "Meter"
+ },
+ {
+  "type": "estimate",
+  "category": "Politik & Welt",
+  "text": "Wie viele Staaten sind Mitglied der UNO?",
+  "value": 193,
+  "unit": "Staaten"
+ },
+ {
+  "type": "estimate",
+  "category": "Schweiz: Orte & Landschaft",
+  "text": "Wie lang ist der Gotthard-Basistunnel?",
+  "value": 57,
+  "unit": "Kilometer"
+ },
+ {
+  "type": "estimate",
+  "category": "Weltraum",
+  "text": "In welchem Jahr landeten erstmals Menschen auf dem Mond?",
+  "value": 1969,
+  "unit": ""
+ },
+ {
+  "type": "estimate",
+  "category": "Weltraum",
+  "text": "Wie weit ist der Mond im Mittel von der Erde entfernt?",
+  "value": 384400,
+  "unit": "Kilometer"
+ },
+ {
+  "type": "estimate",
+  "category": "Körper & Gesundheit",
+  "text": "Wie viele Zähne hat ein erwachsener Mensch mit Weisheitszähnen?",
+  "value": 32,
+  "unit": "Zähne"
+ },
+ {
+  "type": "estimate",
+  "category": "Zahlen & Zeit",
+  "text": "Wie viele Sekunden hat eine Stunde?",
+  "value": 3600,
+  "unit": "Sekunden"
+ },
+ {
+  "type": "estimate",
+  "category": "Schweiz: Orte & Landschaft",
+  "text": "Wie tief ist der Genfersee an seiner tiefsten Stelle?",
+  "value": 310,
+  "unit": "Meter"
+ },
+ {
+  "type": "estimate",
+  "category": "Brett- & Denkspiele",
+  "text": "Wie viele Felder hat ein Sudoku?",
+  "value": 81,
+  "unit": "Felder"
+ },
+ {
+  "type": "estimate",
+  "category": "Zahlen & Zeit",
+  "text": "Wie viele Tage hat ein Schaltjahr?",
+  "value": 366,
+  "unit": "Tage"
+ },
+ {
+  "type": "estimate",
+  "category": "Bauwerke",
+  "text": "Wie hoch ist der Eiffelturm mit Antennen?",
+  "value": 330,
+  "unit": "Meter"
+ },
+ {
+  "type": "estimate",
+  "category": "Physik",
+  "text": "Bei wie vielen Grad Fahrenheit kocht Wasser auf Meereshöhe?",
+  "value": 212,
+  "unit": "°F"
+ },
+ {
+  "type": "estimate",
+  "category": "Vögel & andere Tiere",
+  "text": "Wie viele Beine hat ein Hummer?",
+  "value": 10,
+  "unit": "Beine"
+ },
+ {
+  "type": "estimate",
+  "category": "Schweiz: Kultur & Symbole",
+  "text": "Wie viele Karten hat ein Jass-Spiel?",
+  "value": 36,
+  "unit": "Karten"
+ },
+ {
+  "type": "estimate",
+  "category": "Brett- & Denkspiele",
+  "text": "Wie viele Felder hat ein klassisches Monopoly-Spielbrett?",
+  "value": 40,
+  "unit": "Felder"
+ },
+ {
+  "type": "estimate",
+  "category": "Schweiz: Kultur & Symbole",
+  "text": "Auf welches Jahr ist der Bundesbrief der Eidgenossenschaft datiert?",
+  "value": 1291,
+  "unit": ""
+ },
+ {
+  "type": "estimate",
+  "category": "Geografie",
+  "text": "Wie lang ist der Rhein ungefähr?",
+  "value": 1230,
+  "unit": "Kilometer"
+ },
+ {
+  "type": "estimate",
+  "category": "Sport",
+  "text": "Wie lang ist ein Marathon?",
+  "value": 42.195,
+  "unit": "Kilometer"
+ },
+ {
+  "type": "estimate",
+  "category": "Geografie",
+  "text": "Wie viele Zeitzonen hat Russland?",
+  "value": 11,
+  "unit": "Zeitzonen"
+ },
+ {
+  "type": "estimate",
+  "category": "Weltraum",
+  "text": "Wie viele Planeten hat unser Sonnensystem?",
+  "value": 8,
+  "unit": "Planeten"
+ },
+ {
+  "type": "estimate",
+  "category": "Schweiz: Orte & Landschaft",
+  "text": "Wie hoch ist die Dufourspitze, der höchste Gipfel der Schweiz?",
+  "value": 4634,
+  "unit": "Meter"
+ },
+ {
+  "type": "estimate",
+  "category": "Physik",
+  "text": "Wie schnell ist Schall in Luft bei 20 °C?",
+  "value": 343,
+  "unit": "Meter pro Sekunde"
+ },
+ {
+  "type": "estimate",
+  "category": "Sprache",
+  "text": "Wie viele Buchstaben hat das Alphabet ohne Umlaute und ß?",
+  "value": 26,
+  "unit": "Buchstaben"
+ },
+ {
+  "type": "estimate",
+  "category": "Technik",
+  "text": "In welchem Jahr kam das erste iPhone auf den Markt?",
+  "value": 2007,
+  "unit": ""
+ },
+ {
+  "type": "estimate",
+  "category": "Sport",
+  "text": "Wie viele Minuten reine Spielzeit hat ein Eishockeyspiel ohne Verlängerung?",
+  "value": 60,
+  "unit": "Minuten"
+ },
+ {
+  "type": "estimate",
+  "category": "Brett- & Denkspiele",
+  "text": "Wie viele Augen hat ein normaler Spielwürfel insgesamt?",
+  "value": 21,
+  "unit": "Augen"
+ },
+ {
+  "type": "estimate",
+  "category": "Geschichte",
+  "text": "Wie alt wurde Albert Einstein?",
+  "value": 76,
+  "unit": "Jahre"
+ },
+ {
+  "type": "estimate",
+  "category": "Geografie",
+  "text": "Wie lang ist der Äquator ungefähr?",
+  "value": 40075,
+  "unit": "Kilometer"
+ },
+ {
+  "type": "estimate",
+  "category": "Körper & Gesundheit",
+  "text": "Wie viele Liter Blut hat ein erwachsener Mensch ungefähr?",
+  "value": 5,
+  "unit": "Liter"
+ },
+ {
+  "type": "estimate",
+  "category": "Brett- & Denkspiele",
+  "text": "Wie viele Schnittpunkte hat ein grosses Go-Brett?",
+  "value": 361,
+  "unit": "Punkte"
+ },
+ {
+  "type": "estimate",
+  "category": "Sport",
+  "text": "In welchem Jahr fand die erste Fussball-Weltmeisterschaft statt?",
+  "value": 1930,
+  "unit": ""
+ },
+ {
+  "type": "estimate",
+  "category": "Bauwerke",
+  "text": "Wie viele Stockwerke hat der Burj Khalifa über dem Boden?",
+  "value": 163,
+  "unit": "Stockwerke"
+ },
+ {
+  "type": "estimate",
+  "category": "Weltraum",
+  "text": "Wie heiss ist die Oberfläche der Sonne ungefähr?",
+  "value": 5500,
+  "unit": "°C"
+ }
+]

@@ -14,7 +14,7 @@ const answer=(p,s,value,status=200)=>api('answer',{...p,i:s.i,phase:s.phase,answ
  let s=await next(h);assert.equal(s.question.type,'classic');await answer(p[0],s,0);await reveal(h);
  s=await next(h);assert.equal(s.question.type,'estimate');assert.equal(s.question.value,undefined);
  await answer(p[0],s,3);await answer(p[1],s,6);
- const scored=await reveal(h);assert.equal(scored.question.value,3);assert(Number.isFinite(scored.revealedAt));assert.equal(scored.question.guesses[0].gap,0);
+ const scored=await reveal(h);assert(Number.isFinite(scored.question.value));assert(Number.isFinite(scored.revealedAt));assert(scored.question.guesses[0].gap<=scored.question.guesses[1].gap);
  s=await next(h);assert.equal(s.question.type,'classic');
  const solo=await api('create',{mode:'mix',solo:true});await api('join',{code:solo.code,name:'Gast'},429);
  const used=new Set();for(let i=0;i<8;i++){const s=await next(solo);used.add(s.question.type);assert.equal(s.participants.length,1);const input=s.question.type==='estimate'?1:0;assert.equal((await answer(solo,s,input)).phase,'result');}

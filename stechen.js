@@ -1,24 +1,11 @@
 'use strict';
-const {randomInt}=require('node:crypto');
+const verlauf=require('./verlauf');
 
 // Sudden-death estimate round. When the last question is over and two or
 // more players share first place, only those players get one more estimate
 // question. Whoever is closest gets one extra point and wins. If they are
 // equally close again, the next "Weiter" starts another tiebreak.
-const bank=[
- ['Musik & Instrumente','Wie viele Tasten hat ein klassisches Klavier?',88,'Tasten'],
- ['Körper & Gesundheit','Wie viele Knochen hat ein erwachsener Mensch?',206,'Knochen'],
- ['Geschichte','In welchem Jahr fiel die Berliner Mauer?',1989,''],
- ['Schweiz: Orte & Landschaft','Wie hoch ist das Matterhorn?',4478,'Meter'],
- ['Politik & Welt','Wie viele Staaten sind Mitglied der UNO?',193,'Staaten'],
- ['Schweiz: Orte & Landschaft','Wie lang ist der Gotthard-Basistunnel?',57,'Kilometer'],
- ['Weltraum','In welchem Jahr landeten erstmals Menschen auf dem Mond?',1969,''],
- ['Weltraum','Wie weit ist der Mond im Mittel von der Erde entfernt?',384400,'Kilometer'],
- ['Körper & Gesundheit','Wie viele Zähne hat ein erwachsener Mensch mit Weisheitszähnen?',32,'Zähne'],
- ['Zahlen & Zeit','Wie viele Sekunden hat eine Stunde?',3600,'Sekunden'],
- ['Schweiz: Orte & Landschaft','Wie tief ist der Genfersee an seiner tiefsten Stelle?',310,'Meter'],
- ['Brett- & Denkspiele','Wie viele Felder hat ein Sudoku?',81,'Felder'],
-].map(([category,text,value,unit])=>({type:'estimate',tiebreak:true,category,text,value,unit}));
+const bank=require('./schaetzfragen.json').map(q=>({...q,tiebreak:true}));
 
 const current=r=>r.tiebreak?.round===r.i?r.tiebreak:undefined;
 
@@ -27,8 +14,9 @@ function start(r){
  const players=[...r.players.values()], top=Math.max(...players.map(p=>p.score));
  const tied=players.filter(p=>p.score===top).map(p=>p.id);
  if(tied.length<2)return false;
- const used=new Set(r.questions.map(q=>q.text)), fresh=bank.filter(q=>!used.has(q.text)), pool=fresh.length?fresh:bank;
- r.questions.push({...pool[randomInt(pool.length)]});
+ const [q]=verlauf.take(bank,1,verlauf.avoidSet(r.questions,r.seen));
+ verlauf.mark([q]);r.seen?.add(verlauf.key(q.text));
+ r.questions.push({...q});
  r.tiebreak={ids:tied,round:r.questions.length-1,winners:null};
  return true;
 }

@@ -19,7 +19,7 @@ body[data-view="controller"] header,body[data-view="controller"] main{width:min(
 <header><span class="brand"><img src="/arcade/logo.png" alt="Pixel-Quiz Arcade"></span><div class="mast"><strong>PIXEL-QUIZ ARCADE</strong><p>Deine Quizshow · 1–10 Personen</p></div><nav><button id="sound" aria-pressed="false" hidden>Ton aus</button><button id="home">Startseite</button></nav></header>
 <main><div class="cabinet"><section class="pane" id="app"></section><p class="notice" id="status" role="status"></p></div><aside class="arcade-sidebar" id="arcade-sidebar" aria-label="Arcade-Spielinfo"></aside></main>
 <script>
-const app=document.querySelector('#app'), notice=document.querySelector('#status'), params=new URLSearchParams(location.search);
+const app=document.querySelector('#app'), notice=document.querySelector('#status'), page=document.querySelector('main'), params=new URLSearchParams(location.search);
 const leadKey=new URLSearchParams(location.hash.slice(1)).get('leitung')||'';if(leadKey)history.replaceState(null,'',location.pathname+location.search);
 let role='', code='', key='', addresses=[], state=null, drawKey='', serial=0, flight=0, poll=false, pending=false, inAttempt=false;
 const defaultDuration=20;
@@ -27,10 +27,26 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const $=x=>document.getElementById(x), msg=x=>notice.textContent=x||'';
 const button=(id,label,second=false)=>'<button id="'+id+'"'+(second?' class="secondary"':'')+'>'+label+'</button>';
 const wire=(id,fn)=>{if($(id))$(id).onclick=fn};
+function fitPage(){
+ if(!page?.style||!window.requestAnimationFrame)return;
+ if(fitPage.waiting)return;
+ fitPage.waiting=window.requestAnimationFrame(()=>{
+  fitPage.waiting=0;page.style.zoom='';
+  if(window.innerWidth<680||window.innerHeight<460||typeof page.getBoundingClientRect!=='function')return;
+  const {top,height}=page.getBoundingClientRect(), available=window.innerHeight-top-8;
+  if(height>available&&available>0)page.style.zoom=String(Math.max(.82,available/height-.012));
+ });
+}
+window.addEventListener?.('resize',fitPage);
+document.fonts?.ready.then(fitPage);
+const panel=(id,label,body)=>'<dialog class="quiz-dialog" id="'+id+'" aria-labelledby="'+id+'-title"><h2 id="'+id+'-title">'+label+'</h2>'+body+'<form method="dialog"><button class="secondary">Schliessen</button></form></dialog>';
+const openPanel=id=>$(id)?.showModal?.();
+
 const reset=()=>{serial++;role='';key='';code='';state=null;drawKey='';pending=false;inAttempt=false;history.replaceState(null,'','/');$('sound').hidden=true;msg('');home()};
 $('home').onclick=()=>{if((role==='host'||state?.controls)&&state?.phase==='question'&&!confirm('Zur Startseite wechseln? Die aktuelle Runde läuft weiter.'))return;reset()};
 async function api(what,data){const r=await fetch('/api/'+what,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(6000)});const d=await r.json();if(!r.ok)throw Error(d.error);return d}
 function skin(view,phase=''){
+ fitPage();
  if(document.body){
    const was=document.body.dataset;
    const resetScroll=was.view!==view||((was.phase==='setup'||was.phase==='lobby'||was.phase==='join')&&was.phase!==phase);
@@ -41,18 +57,20 @@ function skin(view,phase=''){
 function home(pref=''){
  skin('home'); app.classList.remove('result-round');
  app.innerHTML='<div class="hero quick-home"><p class="eyebrow">1–10 Personen · 8 Runden</p><h1>Pixel-Quiz <span>Arcade</span></h1><p>Eine schnelle Quizshow für dich und deine Freunde.</p><div class="start-actions"><div class="start-tile">'+button('online','Neues Spiel')+'<span>Raum erstellen und Freunde einladen</span></div><div class="start-tile">'+button('join','Mitspielen',true)+'<span>Mit einem Raumcode beitreten</span></div><div class="start-tile">'+button('solo','Solo spielen',true)+'<span>Ohne Einrichtung direkt zur ersten Frage</span></div></div></div>';
- side();
+ side();fitPage();
  wire('solo',()=>openGame({solo:true},$('solo')));wire('online',setup);wire('join',()=>join(pref));
 }
 function join(pref='', pairingKey=''){
  skin('controller','join');
  const fromLink=/^[0-9]{6}$/.test(pref);
  app.innerHTML='<div class="entry-panel"><h1>'+(pairingKey?'Spielleitung übernehmen':'Mitspielen')+'</h1><form id="joinF">'+(fromLink?'<p class="entry-note">Raum <strong>'+esc(pref)+'</strong></p><input type="hidden" name="code" value="'+esc(pref)+'">':'<label>Raumcode<input name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 Ziffern" value="'+esc(pref)+'"></label>')+'<label>Dein Spielname<input name="name" required maxlength="22" autocomplete="nickname" placeholder="z. B. Alex"></label><button>Beitreten</button></form></div>';
+ fitPage();
  $('joinF').onsubmit=async e=>{e.preventDefault();if(inAttempt)return;const turn=serial;inAttempt=true;e.submitter.disabled=true;try{const input=Object.fromEntries(new FormData(e.target));if(pairingKey)input.pairKey=pairingKey;const d=await api('join',input);if(turn===serial)start('player',d.code,d.key)}catch(e){if(turn===serial)msg(e.message)}finally{if(turn===serial){inAttempt=false;if(e.submitter)e.submitter.disabled=false}}};
 }
 function setup(){
  skin('controller','setup');side();
  app.innerHTML='<div class="entry-panel"><h1>Neues Spiel</h1><p>Erstelle einen Raum. Danach kannst du den Link teilen oder einen QR-Code zeigen.</p><form id="setupF"><label>Dein Spielname<input name="name" maxlength="22" autocomplete="nickname" placeholder="z. B. Alex" required></label><button type="submit">Raum erstellen</button><p class="entry-note">8 Runden · 20 Sekunden Antwortzeit pro Frage</p><details class="entry-extra"><summary>Spieleinstellungen</summary><label>Antwortzeit in Sekunden<input type="number" name="duration" min="8" max="90" value="20"></label><details><summary>Eigene Fragen (JSON)</summary><p>Vier Antworten pro Frage. Der Index der richtigen Antwort beginnt bei 0.</p><label>Fragen als JSON<textarea name="questions" placeholder="Leer lassen für den Gameshow-Mix"></textarea></label><button type="button" class="secondary" id="example">Beispielfragen laden</button></details></details></form></div>';
+ fitPage();
  wire('example',async()=>{try{const r=await fetch('/api/demo');$('setupF').elements.questions.value=JSON.stringify(await r.json(),null,2)}catch{msg('Beispielfragen konnten nicht geladen werden.')}});
  $('setupF').onsubmit=e=>{e.preventDefault();openGame(Object.fromEntries(new FormData(e.target)),e.submitter)};
 }
@@ -122,10 +140,43 @@ function bananaStage(s,player){
  if(player&&b.targets.length)show+='<form id="banana-form"><label>Wem legst du die Schale hin?<select name="target" id="banana-target" required><option value="" disabled selected>Person auswählen</option>'+b.targets.map(name=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join('')+'</select></label><p>Einmal pro Partie. Liegt die Person falsch oder antwortet nicht, verliert sie '+b.cost+' Punkt. Sonst verlierst du ihn.</p><button class="secondary" type="submit">🍌 Schale legen</button></form>';
  return show?'<section class="banana-card" aria-label="Bananenschale"><h3>🍌 Bananenschale</h3><div role="status">'+show+'</div></section>':'';
 }
+function bananaNotice(s){
+ const played=s.banana?.current??[], queued=s.banana?.upcoming??[];
+ const all=played.length?played:queued;
+ if(!all.length)return '';
+ const first=all.slice(0,2).map(j=>j.hit===undefined?j.from+' legt '+j.to+' eine Schale.':(j.hit?j.to:j.from)+(j.hit?' rutscht aus!':' rutscht selbst aus!')+(j.loss?' −'+j.loss+' P.':''));
+ return '<p class="banana-notice" role="status">🍌 '+esc(first.join(' '))+(all.length>2?' · +'+(all.length-2)+' weitere':'')+'</p>';
+}
+function pixelIcon(kind){
+ const base=kind==='good'?'#062b25':kind==='bad'?'#351325':'#32290f';
+ const color=kind==='good'?'#83ffbc':kind==='bad'?'#ff97b4':'#ffde88';
+ const path=kind==='good'?'M3 7h2v2h2V7h2V5h2V3h2v4h-2v2H9v2H7v2H5v-2H3z':kind==='bad'?'M4 4h2v2h2v2h2V6h2V4h2v2h-2v2h-2v2h2v2h2v2h-2v-2h-2v-2H8v2H6v2H4v-2h2v-2h2V8H6V6H4z':'M7 4h4v2H9v1h2v2H9v3H7V9h2V7H7zm0 10h2v2H7z';
+ return '<svg class="pixel-result-icon" aria-hidden="true" viewBox="0 0 18 18" shape-rendering="crispEdges"><path fill="'+base+'" d="M4 1h10v2h3v3h1v6h-1v3h-3v2H4v-2H1v-3H0V6h1V3h3z"/><path fill="'+color+'" d="'+path+'"/></svg>';
+}
+function resultBadge(s,player){
+ const q=s.question;if(s.phase!=='result')return '';
+ let tone='neutral',label='Auflösung',detail='';
+ if(!player){
+  if(q.type==='crowd')detail=q.winners?.length?q.winners.map(i=>q.options[i]).join(' · '):'Keine Stimmen';
+  else if(q.type==='estimate')detail=fmt.format(q.value)+' '+q.unit;
+  else{detail=q.options[q.correct];label=(q.counts?.[q.correct]??0)+' von '+s.participants.length+' richtig';}
+ }else if(s.selected===undefined){
+  label='Nicht beantwortet';
+  if(q.type==='estimate')detail='Richtiger Wert: '+fmt.format(q.value)+' '+q.unit;
+  else if(q.type!=='crowd')detail='Richtig: '+q.options[q.correct];
+ }else if(q.type==='estimate'){
+  const gap=Math.abs(s.selected-q.value);tone=gap===0?'good':'neutral';label=gap===0?'Genau getroffen!':'Dein Tipp: '+fmt.format(s.selected)+' '+q.unit;detail=gap===0?'Richtiger Wert: '+fmt.format(q.value)+' '+q.unit:fmt.format(gap)+' '+q.unit+' daneben · Richtig: '+fmt.format(q.value)+' '+q.unit;
+ }else if(q.type==='crowd'){
+  const won=q.winners?.includes(s.selected);tone=won?'good':'bad';label=won?'Mehrheit getroffen!':'Nicht die Mehrheit';detail=q.winners?.length?'Meistgewählt: '+q.winners.map(i=>q.options[i]).join(' · '):'Keine Stimmen';
+ }else{
+  const correct=s.selected===q.correct;tone=correct?'good':'bad';label=correct?'Richtig!':'Falsch!';detail=correct?'+'+(q.points||100)+' Punkte für diese Antwort':'Richtig: '+q.options[q.correct];
+ }
+ return '<div class="result-badge result-badge--'+tone+'" role="status">'+pixelIcon(tone)+'<div><b>'+esc(label)+'</b>'+(detail?'<span>'+esc(detail)+'</span>':'')+'</div></div>';
+}
 function isReading(s){return Date.now()+s.offset<s.startsAt}
 function draw(s){
  const reading=isReading(s),settling=s.phase==='result'&&s.question?.type==='estimate'&&Date.now()+s.offset<s.revealedAt+1350;
- const signature=JSON.stringify([s.phase,s.i,s.participants,s.answered,s.selected,s.me,s.controls,s.pairing,reading,settling,s.banana,s.game]);if(signature===drawKey)return;const draft=$('typed')?.elements.answer?.value, bananaDraft=$('banana-target')?.value, previous=drawKey?JSON.parse(drawKey):[], focus=document.activeElement?.id, qrOpen=$('lobby-qr')?.open, scoreOpen=$('live-scores')?.open;drawKey=signature;
+ const signature=JSON.stringify([s.phase,s.i,s.participants,s.answered,s.selected,s.me,s.controls,s.pairing,reading,settling,s.banana,s.game]);if(signature===drawKey)return;const draft=$('typed')?.elements.answer?.value, bananaDraft=$('banana-target')?.value, previous=drawKey?JSON.parse(drawKey):[], focus=document.activeElement?.id, qrOpen=$('lobby-qr')?.open, activePanel=['score-panel','tips-panel','banana-panel'].find(id=>$(id)?.open);drawKey=signature;
  const host=role==='host', screen=role==='screen'||(host&&s.controllerOnly), player=role==='player'||(host&&s.solo&&!s.controllerOnly), controls=s.controllerOnly?s.controls:host, timed=s.phase==='question';
  skin(player?'controller':'screen',s.phase);
  app.classList.toggle('result-round',s.phase==='result');$('sound').hidden=!screen;
@@ -153,8 +204,11 @@ function draw(s){
   if(screen&&s.solo)view+='<p>Handy verbunden. Starte das Solospiel am Handy.</p>';
   if(player&&!controls)view+='<p>Die Spielleitung startet gleich.</p>';
   view+='<div class="roster"><div class="roster-head">'+s.participants.length+' '+(s.participants.length===1?'Person ist':'Personen sind')+' dabei</div>'+s.participants.map(x=>'<span class="pill">'+esc(x.name)+'</span>').join('')+'</div>';
-  view+=bananaStage(s,player);
-  if(controls)view+='<div class="lobby-start">'+button('next',s.solo?'Losspielen':'Quiz starten')+'</div>';
+  const banana=bananaStage(s,player);
+  view+=bananaNotice(s);
+  if(controls||banana)view+='<div class="round-actions lobby-start">'+(controls?button('next',s.solo?'Losspielen':'Quiz starten'):'')+
+   (banana?button('show-banana',s.banana.targets.length?'🍌 Joker einsetzen':'🍌 Bananenschale',true):'')+'</div>';
+  if(banana)view+=panel('banana-panel','Bananenschale',banana);
   view+='</div>';
   if(screen&&!s.solo)view+='<div class="qr-tile">'+qr+'</div>';
   view+='</div>';
@@ -165,43 +219,50 @@ function draw(s){
   const q=s.question, closed=s.phase==='result';
   const mine=player?s.participants.find(x=>x.name===s.me):null;
   view='<div class="round-meta"><span>Frage '+(s.i+1)+' von '+s.total+'</span><b>'+esc(q.mode)+'</b>'+(mine?'<span>'+fmt.format(mine.score)+' Punkte</span>':'')+'</div><div class="round-content">';
-  if(!closed&&q.cue)view+='<p class="show-cue"><b>PIXEL-MODERATION</b> '+esc(q.cue)+'</p>';
   view+='<h2 class="question">'+esc(q.text)+'</h2>';
+  if(!closed&&q.cue)view+='<p class="show-cue"><b>PIXEL</b> '+esc(q.cue)+'</p>';
   const locked=!player||closed||reading||s.selected!==undefined;
   if(timed) view+=reading
    ? '<p class="readnote" role="status">'+(player?'Lesezeit · Du kannst gleich antworten':'Lesezeit · Gleich beginnt die Antwortzeit')+'</p>'
    : '<div class="clockline">'+arcadeImg('watch','watch')+'<strong id="timer" role="timer" aria-label="Verbleibende Antwortzeit"></strong><div class="track" id="clockbar" aria-hidden="true"><span id="clockfill"></span></div></div>';
-  else view+='<p class="readnote round-outcome" role="status">RUNDE AUFGELÖST</p>';
+  else if(!settling)view+=resultBadge(s,player);
   if(q.type==='estimate'){
     if(closed){
-     if(screen||!player){view+=estimateStage(q,settling);if(!settling&&Date.now()+s.offset-s.revealedAt<2500)chime(code,s.i,s.revealedAt);}
-     else if(settling)view+='<p class="wait" role="status">Die Tipps sind drin. Auflösung gleich …</p>';
-     else if(s.show)view+=estimateStage(q,false);
-     else view+='<p>Richtig: <strong>'+fmt.format(q.value)+' '+esc(q.unit)+'</strong>'+(s.selected!==undefined?' · Dein Tipp: '+fmt.format(s.selected):'')+'</p>';
+     if(settling)view+='<p class="readnote" role="status">Die Tipps sind drin. Auflösung gleich …</p>';
+     else if(screen&&Date.now()+s.offset-s.revealedAt<2500)chime(code,s.i,s.revealedAt);
     }
     else if(player&&!locked)view+='<form id="typed"><label>Deine Schätzung ('+esc(q.unit)+')<input id="estimate-answer" name="answer" type="number" step="any" inputmode="decimal" required></label><button>Tipp speichern</button></form>';
     else if(!player&&!closed&&!reading)view+='<p>Schätzung auf dem Handy eingeben.</p>';
   }else{
     const entries=q.options.map((text,id)=>({text,id,truth:q.type==='crowd'?q.winners?.includes(id):q.correct===id,votes:q.counts?.[id]}));
     view+='<div class="grid answers '+(player?'player':'')+'">';
-    entries.forEach((opt,i)=>{const inert=locked||opt.own, cl='choice'+(inert?' static':'')+(closed&&opt.truth?' good':'')+(s.selected===opt.id?' picked':'');
-      view+='<button class="'+cl+'" id="a'+opt.id+'"'+(inert?' disabled':'')+'><strong>'+String.fromCharCode(65+i)+'</strong><span>'+esc(opt.text)+'</span>'+(closed?'<small class="answer-badge">'+(opt.truth?(q.type==='crowd'?'MEHRHEIT':'RICHTIG!')+'<br>+'+(q.points||100)+' PTS':opt.votes+' Stimmen')+'</small>':'')+'</button>';});
+    entries.forEach((opt,i)=>{const inert=locked||opt.own, cl='choice'+(inert?' static':'')+(closed&&opt.truth?' good':'')+(s.selected===opt.id?' picked'+(closed&&!opt.truth?' wrong-pick':''):'');
+      view+='<button class="'+cl+'" id="a'+opt.id+'"'+(inert?' disabled':'')+'><strong>'+String.fromCharCode(65+i)+'</strong><span>'+esc(opt.text)+'</span>'+(closed?'<small class="answer-badge">'+(opt.truth?(q.type==='crowd'?'✓ Mehrheit':'✓ Richtig'):(s.selected===opt.id?'✕ Dein Tipp':opt.votes+(opt.votes===1?' Stimme':' Stimmen')))+'</small>':'')+'</button>';});
     view+='</div>';
   }
-  view+=player?'<p class="status-line">'+s.answered+' von '+s.participants.length+' Antworten</p>'+(s.selected!==undefined?'<div class="registered" role="status">✓ Antwort gespeichert</div>':''):'';
+  if(!closed&&player)view+='<p class="status-line" role="status">'+(s.selected!==undefined?'✓ Deine Antwort ist gespeichert · ':'')+s.answered+' von '+s.participants.length+' Antworten</p>';
 
-  if(closed&&!settling&&q.comment)view+='<p class="show-cue show-punchline" role="status"><b>PIXEL-MODERATION</b> '+esc(q.comment)+'</p>';
-  if(player&&closed&&!settling)view+='<details id="live-scores" class="show-standings"'+(scoreOpen?' open':'')+'><summary>Zwischenstand ansehen</summary>'+scores(s.participants)+'</details>';
-  view+=bananaStage(s,player);
-  if(controls)view+=closed&&!settling?button('next',s.i+1===s.total?'Endstand zeigen':'Nächste Runde'):!s.solo&&!reading&&!closed&&(!s.show||s.answered===s.participants.length)?button('reveal','Jetzt auflösen',true):'';
+  if(closed&&!settling&&q.comment)view+='<p class="show-cue show-punchline"><b>PIXEL</b> '+esc(q.comment)+'</p>';
+  const canAdvance=controls&&(closed&&!settling||!s.solo&&!reading&&!closed&&(!s.show||s.answered===s.participants.length));
+  const banana=bananaStage(s,player);
+  view+=bananaNotice(s);
+  const extra=closed&&!settling;
+  view+='<div class="round-actions">'+(canAdvance?(closed?button('next',s.i+1===s.total?'Endstand zeigen':'Nächste Runde'):button('reveal','Jetzt auflösen',true)):'')+
+   (extra&&player?button('show-scores','Zwischenstand',true):'')+(extra&&q.type==='estimate'&&q.guesses.length?button('show-tips','Alle Tipps',true):'')+
+   (banana?button('show-banana',s.banana.targets.length?'🍌 Joker einsetzen':'🍌 Bananenschale',true):'')+'</div>';
+  if(extra&&player)view+=panel('score-panel','Zwischenstand',scores(s.participants));
+  if(extra&&q.type==='estimate'&&q.guesses.length)view+=panel('tips-panel','Tipps im Schätzduell',estimateStage(q,false));
+  if(banana)view+=panel('banana-panel','Bananenschale',banana);
   view+='</div>';
 
  }
- app.innerHTML=view;tick();
+ app.innerHTML=view;tick();fitPage();
  const sameRound=previous[0]===s.phase&&previous[1]===s.i;
  if(sameRound&&draft!==undefined&&$('typed'))$('typed').elements.answer.value=draft;
  if(timed&&previous[1]!==s.i)document.documentElement?.scrollTo(0,0);
  wire('next',()=>act('control',{action:'next'}));wire('reveal',()=>act('control',{action:'reveal'}));wire('finish',reset);wire('rematch',()=>act('control',{action:'rematch'}));
+ wire('show-scores',()=>openPanel('score-panel'));wire('show-tips',()=>openPanel('tips-panel'));wire('show-banana',()=>openPanel('banana-panel'));
+ if(sameRound&&activePanel)openPanel(activePanel);
  wire('copy-invite',async()=>{const link=(s.publicOrigin||location.origin)+'/?join='+code;try{await navigator.clipboard.writeText(link);msg('Teilnahmelink kopiert.')}catch{msg('Teilnahmelink: '+link)}});
  if(player){
   const bananaForm=$('banana-form'), bananaTarget=$('banana-target');

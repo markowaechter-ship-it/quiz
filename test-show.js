@@ -44,9 +44,9 @@ for(const role of ['player','screen']){
  assert.match(stub.innerHTML,/Tippe wie die anderen/);
  assert.doesNotMatch(stub.innerHTML,/MEHRHEIT|kommen sehen/);
  vm.runInContext('draw('+JSON.stringify(showClosed)+')',c);
- assert.match(stub.innerHTML,/Waschbär.*MEHRHEIT/);
+ assert.match(stub.innerHTML,/Waschbär.*Mehrheit/);
  assert.match(stub.innerHTML,/Das hat der Waschbär nicht kommen sehen/);
- if(role==='player')assert.match(stub.innerHTML,/Zwischenstand ansehen/);
+ if(role==='player')assert.match(stub.innerHTML,/id="show-scores".*Zwischenstand/);
 }
 vm.runInContext('role="player";code="123456";drawKey="";draw({phase:"lobby",controls:true,controllerOnly:true,remote:true,show:true,participants:[],publicOrigin:"https://quiz.example"})',c);
 assert.match(stub.innerHTML,/https:\/\/quiz.example\/\?join=123456/);
@@ -87,3 +87,20 @@ async function verifyNewEntry(){
  console.log('Einstieg: drei klare Wege, Direktstart für Solo, Standardwerte und Raumcode aus Einladungslink.');
 }
 verifyNewEntry().catch(e=>{console.error(e);process.exitCode=1});
+
+function badge(question,selected,player=true){
+ const sample={phase:'result',question,participants:[{name:'Spielerin',score:0}],selected};
+ return vm.runInContext('resultBadge('+JSON.stringify(sample)+','+player+')',c);
+}
+const classical={type:'classic',options:['Walhai','Delfin','Pinguin','Krokodil'],correct:1,counts:[0,1,0,0],points:200};
+assert.match(badge(classical,1),/result-badge--good.*shape-rendering="crispEdges".*Richtig!.*\+200 Punkte/);
+assert.match(badge(classical,0),/result-badge--bad.*Falsch!.*Richtig: Delfin/);
+assert.match(badge(classical),/Nicht beantwortet/);
+assert.match(badge(classical,undefined,false),/1 von 1 richtig.*Delfin/);
+assert.match(badge({type:'estimate',value:0,unit:'°C'},0),/Genau getroffen!/);
+assert.match(badge({type:'estimate',value:3,unit:'Herzen'},4),/1 Herzen daneben/);
+assert.match(badge(showClosed.question,2),/Mehrheit getroffen/);
+assert.match(badge(showClosed.question,0),/Nicht die Mehrheit/);
+const trapMade=vm.runInContext('bananaNotice({banana:{current:[{from:"Luca",to:"Nina",hit:false,loss:1}]}})',c);
+assert.match(trapMade,/Luca rutscht selbst aus! −1 P/);
+console.log('Pixel-Auflösung: richtig, falsch, unbeantwortet, Schätzung, Mehrheit und öffentliche Joker-Pointe geprüft.');

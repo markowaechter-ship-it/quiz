@@ -481,7 +481,7 @@ function draw(s,before){
     if(closed){
      if(settling)view+='<p class="readnote" role="status">Die Tipps sind drin. Auflösung gleich …</p>';
     }
-    else if(player&&!locked)view+='<form id="typed"><label>Deine Schätzung ('+esc(q.unit)+')<input id="estimate-answer" name="answer" type="number" step="any" inputmode="decimal" required></label><button>Tipp speichern</button></form>';
+    else if(player&&!locked)view+='<form id="typed"><label>Deine Schätzung ('+esc(q.unit)+')<input id="estimate-answer" name="answer" type="number" step="any" inputmode="decimal" required></label><button>Antwort abgeben</button></form>';
     else if(!player&&!closed&&!reading)view+='<p>Schätzung auf dem Handy eingeben.</p>';
   }else{
     const entries=q.options.map((text,id)=>({text,id,truth:q.type==='crowd'?q.winners?.includes(id):q.correct===id,votes:q.counts?.[id]}));

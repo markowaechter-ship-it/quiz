@@ -141,7 +141,7 @@ const server=http.createServer(async(req,res)=>{
  }
  if(path==='/api/answer'){
   if(!p)error(403,'Bitte zuerst beitreten.');
-  mix.submit(r,p,b,error);if(r.solo||(r.retry&&r.answers.size===r.players.size))finishRound(r);return send(200,summary(r,p));
+  mix.submit(r,p,b,error);if(r.solo||r.answers.size>=r.players.size)finishRound(r);return send(200,summary(r,p));
  }
  if(path!=='/api/control')error(404,'Nicht gefunden.');
  if(!h)error(403,'Nur die Moderation kann das Spiel steuern.');
@@ -151,7 +151,8 @@ const server=http.createServer(async(req,res)=>{
   for(const x of r.players.values())x.score=0;
  }
  else if(b.action==='cashout'){if(!ladder.cashOut(r))error(409,'Du kannst nur direkt nach der zweiten Sicherheitsstufe aussteigen.');r.phase='end';}
- else if(b.action==='reveal'&&timed(r)){if(Date.now()<r.startsAt)error(409,'Die Lesezeit läuft noch.');if(r.retry)error(409,'Die zweite Chance läuft noch.');if(r.show&&r.answers.size<r.players.size)error(409,'Warte auf alle Antworten oder den Ablauf des Timers.');finishRound(r);}
+ else if(b.action==='reveal'&&r.phase==='result'){}
+ else if(b.action==='reveal'&&timed(r)){if(Date.now()<r.startsAt)error(409,'Die Lesezeit läuft noch.');if(r.retry)return send(200,summary(r,p));if(r.show&&r.answers.size<r.players.size)error(409,'Warte auf alle Antworten oder den Ablauf des Timers.');finishRound(r);}
  else if(b.action==='next'&&(r.phase==='lobby'||r.phase==='result')){
   if(r.controllerOnly&&r.phase==='result'&&r.questions[r.i].type==='estimate'&&Date.now()-r.revealedAt<1350)error(409,'Die Auflösung läuft noch.');
   if(r.show&&r.phase==='lobby'&&!r.solo&&r.questions.some(q=>q.type==='crowd')!==(r.players.size>=2))r.questions=mix.pickShow(classics,r.players.size<2,r.previousQuestions);

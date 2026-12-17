@@ -136,3 +136,22 @@ canvas[data-scene],.show-intro-sprite,.sprite-overlay canvas{image-rendering:pix
 .sprite-overlay canvas{display:block;height:auto}
 .sprite-overlay.leaving{opacity:0;transition:opacity .25s}
 @media(prefers-reduced-motion:no-preference){.sprite-overlay:not(.anchored){animation:callout-in .35s cubic-bezier(.2,1.6,.4,1) both}}
+
+/* ---------- Always fill the browser window ---------- */
+html,body{min-height:100%}
+body{display:flex!important;flex-direction:column;min-height:100dvh!important}
+body>header,body>main{width:calc(100% - clamp(12px,2.4vw,48px))!important;max-width:none!important;margin-inline:auto!important}
+body>main{flex:1 1 auto;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(15rem,22vw);align-items:stretch!important;padding-bottom:clamp(6px,1vw,18px)!important}
+body:is([data-view=home],[data-phase=setup],[data-phase=join],[data-phase=lobby],[data-phase=end])>main,body[data-view=controller]>main{grid-template-columns:minmax(0,1fr)}
+.cabinet{display:flex;flex-direction:column;min-height:0}
+.cabinet>.pane{flex:1 1 auto;display:flex;flex-direction:column}
+.cabinet>.pane>*{flex-shrink:0}
+.round-content{flex:1 1 auto;display:flex;flex-direction:column;width:auto!important;max-width:none!important}
+.round-content .grid.answers,.round-content .pad-grid{flex:1 1 auto;grid-auto-rows:1fr;align-content:stretch}
+.round-content .grid.answers .choice,.round-content .pad{height:100%}
+body:is([data-view=home],[data-phase=setup],[data-phase=join],[data-phase=lobby],[data-phase=end]) .pane{justify-content:center}
+@media(max-width:760px){
+ body>main{display:flex!important;flex-direction:column}
+}
+.round-content .grid.answers .choice{font-size:clamp(1.05rem,3.4vh,2.4rem)}
+body>main>.cabinet{flex:1 1 auto}

@@ -137,24 +137,29 @@ canvas[data-scene],.show-intro-sprite,.sprite-overlay canvas{image-rendering:pix
 .sprite-overlay.leaving{opacity:0;transition:opacity .25s}
 @media(prefers-reduced-motion:no-preference){.sprite-overlay:not(.anchored){animation:callout-in .35s cubic-bezier(.2,1.6,.4,1) both}}
 
-/* ---------- Always fill the browser window ---------- */
-html,body{min-height:100%}
-body{display:flex!important;flex-direction:column;min-height:100dvh!important}
-body>header,body>main{width:calc(100% - clamp(12px,2.4vw,48px))!important;max-width:none!important;margin-inline:auto!important}
-body>main{flex:1 1 auto;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(15rem,22vw);align-items:stretch!important;padding-bottom:clamp(6px,1vw,18px)!important}
+/* ---------- Desktop stage: centred and sized to its content ----------
+   The game sits like a cabinet screen in the middle of the window; the neon
+   backdrop frames it. Width follows the job of the screen, height follows
+   the content. Phones (<=760px) fill the whole screen instead. */
+body{--stage:min(1240px,94vw);display:flex!important;flex-direction:column;min-height:100dvh!important}
+body:is([data-view=home],[data-phase=setup],[data-phase=join]){--stage:min(760px,94vw)}
+body:is([data-phase=lobby],[data-phase=end]){--stage:min(1040px,94vw)}
+body[data-view=controller]:is([data-phase=question],[data-phase=result]){--stage:min(980px,94vw)}
+body>header,body>main{width:var(--stage)!important;max-width:none!important;margin-inline:auto!important}
+body>main{flex:1 0 auto;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(250px,300px);gap:clamp(14px,1.6vw,28px)!important;align-items:start!important;align-content:center;padding:0 0 clamp(18px,5vh,56px)!important}
 body:is([data-view=home],[data-phase=setup],[data-phase=join],[data-phase=lobby],[data-phase=end])>main,body[data-view=controller]>main{grid-template-columns:minmax(0,1fr)}
-.cabinet{display:flex;flex-direction:column;min-height:0}
-.cabinet>.pane{flex:1 1 auto;display:flex;flex-direction:column}
-.cabinet>.pane>*{flex-shrink:0}
-.round-content{flex:1 1 auto;display:flex;flex-direction:column;width:auto!important;max-width:none!important}
-.round-content .grid.answers,.round-content .pad-grid{flex:1 1 auto;grid-auto-rows:1fr;align-content:stretch}
-.round-content .grid.answers .choice,.round-content .pad{height:100%}
-body:is([data-view=home],[data-phase=setup],[data-phase=join],[data-phase=lobby],[data-phase=end]) .pane{justify-content:center}
+.round-content{width:auto!important;max-width:none!important}
+.round-content .grid.answers{grid-auto-rows:auto}
+body .pane .round-content .grid.answers .choice{min-height:clamp(4.25rem,10vh,7rem);font-size:clamp(1.15rem,1.75vw,1.9rem);line-height:1.12}
+body>header{padding-inline:clamp(4px,.5vw,10px)!important}
+body>header .brand{justify-self:start}
+body>header .brand img{object-position:left center}
 @media(max-width:760px){
- body>main{display:flex!important;flex-direction:column}
+ body>main{display:flex!important;flex-direction:column;padding-bottom:8px!important}
+ body>main>.cabinet{flex:1 1 auto;display:flex;flex-direction:column}
+ .cabinet>.pane{flex:1 1 auto;display:flex;flex-direction:column}
+ .cabinet>.pane>*{flex-shrink:0}
 }
-.round-content .grid.answers .choice{font-size:clamp(1.05rem,3.4vh,2.4rem)}
-body>main>.cabinet{flex:1 1 auto}
 
 /* ---------- Tap feedback: squeeze on press, spring back on release ---------- */
 :is(button,[role=button],.choice,.pad,summary){transition:transform .09s ease-out,filter .09s ease-out}

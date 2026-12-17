@@ -1,7 +1,9 @@
 'use strict';
 const http=require('node:http'), fs=require('node:fs'), os=require('node:os'), crypto=require('node:crypto');
 const mix=require('./spielmix'),qrcode=require('qrcode-generator');
-const html=fs.readFileSync(__dirname+'/quiz.html'), demo=require('./fragen.json'), classics=[...demo,...require('./fragenpool.json')], rooms=new Map();
+const html=fs.readFileSync(__dirname+'/quiz.html'), demo=require('./fragen.json'), rooms=new Map();
+const packs=fs.readdirSync(__dirname+'/fragenpakete').filter(name=>/^\d{2}\.json$/.test(name)).sort();
+const classics=[...demo,...require('./fragenpool.json'),...packs.flatMap(name=>require('./fragenpakete/'+name))];
 const token=()=>crypto.randomBytes(24).toString('hex');
 const ips=()=>{try{return Object.values(os.networkInterfaces()).flat().filter(x=>x.family==='IPv4'&&!x.internal).map(x=>x.address)}catch{return []}};
 const arcadeTypes={css:'text/css; charset=utf-8',png:'image/png',webp:'image/webp',ttf:'font/ttf'};

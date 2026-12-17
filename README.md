@@ -20,6 +20,12 @@ In einer Mehrspielerrunde kannst du einmal pro Partie auf dem Handy eine Bananen
 
 In einer Mehrspielerpartie kannst du auf dem Handy einmal jemanden zu einem Pakt für die nächste Wissensfrage einladen. Die andere Person kann vor Beginn der Frage annehmen oder ablehnen. Beide antworten unabhängig. Sind beide richtig, bekommen sie je 50 Bonuspunkte. Sonst bleibt es bei der normalen Wertung. Eine unbeantwortete Einladung verfällt mit Beginn der Frage.
 
+## Sonderregeln im Gameshow-Mix
+
+- **Der Keller entscheidet:** Nach Frage 4 wählt die Person auf dem letzten Platz eine von drei Kategorien für die nächste Frage. Wenn niemand wählt, geht es mit dem normalen Mix weiter.
+- **Mitläufer-Alarm:** Einmal pro Mehrspielerpartie kannst du vor deiner Antwort die bisherigen anonymen Stimmen einer Wissensfrage sehen. Der Stand bleibt für alle anderen verborgen.
+- **Zweite Chance:** Hat in einer normalen Wissensfrage mindestens eine Person getippt, aber niemand richtig, läuft eine zweite Tippzeit von fünf Sekunden. Jede Person kann neu tippen, aber nicht ihre alte Antwort wiederholen. Die richtige Antwort gibt 50 Punkte. Banane und Notfall-Pakt werden weiterhin nach den ersten Tipps gewertet. Die Regel gilt auch solo; das Doppelt-Finale bleibt unverändert.
+
 ## GitHub Codespaces
 
 Port 8787 weiterleiten und für einen Test mit Handys auf Public stellen. Beim Start PUBLIC_ORIGIN auf die vollständige HTTPS-Adresse setzen. Der Raumaufbau im Browser braucht kein gemeinsames Passwort.

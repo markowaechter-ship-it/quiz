@@ -10,9 +10,16 @@ async function api(path,data,status=200){
  const j=await r.json();assert.equal(r.status,status,JSON.stringify(j));return j;
 }
 const control=(h,action,status)=>api('control',{...h,action},status);
-const answer=(p,s,value)=>api('answer',{...p,i:s.i,answer:value});
+const answer=(p,s,value)=>api('answer',{...p,i:s.i,answer:value,retry:!!s.retry?.active});
 const state=p=>api('state',p);
 const join=(h,name)=>api('join',{code:h.code,name});
+async function revealWithRetry(h,players,first){
+ const r=await control(h,'reveal');
+ if(!r.retry?.active)return r;
+ let next;for(const [i,p] of players.entries())next=await answer(p,r,(first[i]+1)%4);
+ assert.equal(next.phase,'result');return next;
+}
+
 async function play(){
  const h=await api('create',{mode:'show'}), a=await join(h,'A'),b=await join(h,'B'),c=await join(h,'C');
  const guest={code:h.code};const first=new Set(),types=[];
@@ -28,7 +35,7 @@ async function play(){
   assert.equal((await state(guest)).selected,undefined);
   if(i===0){assert(q.cue);await control(h,'reveal',409);}
   await answer(a,s,0);await answer(b,s,0);await answer(c,s,1);
-  const r=await control(h,'reveal');
+  const r=await revealWithRetry(h,[a,b,c],[0,0,1]);
   assert.match(r.question.comment,/\S/);
   if(q.type==='crowd'){
    assert.deepEqual(r.question.winners,[0]);assert.deepEqual(r.question.counts,[2,1,0,0]);
@@ -54,11 +61,11 @@ async function play(){
  for(let i=0;i<8;i++){
   const s=await control(h,'next');assert(!first.has(s.question.text));
   for(const p of [a,b,c])await answer(p,s,i===4?0:1);
-  const r=await control(h,'reveal');if(i===4)assert.deepEqual(r.question.winners,[0]);
+  const r=await revealWithRetry(h,[a,b,c],Array(3).fill(i===4?0:1));if(i===4)assert.deepEqual(r.question.winners,[0]);
  }
  const solo=await api('create',{mode:'show',solo:true});
  let weird=0;
- for(let i=0;i<8;i++){const s=await control(solo,'next');assert.notEqual(s.question.type,'crowd');if(s.question.type==='weird')weird++;assert.equal((await answer(solo,s,0)).phase,'result');}
+ for(let i=0;i<8;i++){const s=await control(solo,'next');assert.notEqual(s.question.type,'crowd');if(s.question.type==='weird')weird++;const first=await answer(solo,s,0);assert.equal((first.retry?.active?await answer(solo,first,1):first).phase,'result');}
  assert.equal(weird,2);
 }
 async function online(){

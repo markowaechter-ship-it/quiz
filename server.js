@@ -1,6 +1,6 @@
 'use strict';
 const http=require('node:http'), fs=require('node:fs'), os=require('node:os'), crypto=require('node:crypto');
-const mix=require('./spielmix'),pact=require('./pakt'),qrcode=require('qrcode-generator');
+const mix=require('./spielmix'),pact=require('./pakt'),keller=require('./keller'),crowdAlarm=require('./mitlaeufer'),retry=require('./zweite-chance'),qrcode=require('qrcode-generator');
 const html=fs.readFileSync(__dirname+'/quiz.html'), demo=require('./fragen.json'), rooms=new Map();
 const packs=fs.readdirSync(__dirname+'/fragenpakete').filter(name=>/^\d{2}\.json$/.test(name)).sort();
 const classics=[...demo,...require('./fragenpool.json'),...packs.flatMap(name=>require('./fragenpakete/'+name))];
@@ -27,10 +27,18 @@ function summary(r,p){
  const target=r.answers;
  return {code:r.code,publicOrigin,phase:r.phase,i:r.i,total:r.questions.length,revealedAt:r.phase==='result'?r.revealedAt:undefined,startsAt:r.startsAt,deadline:r.deadline,now:Date.now(),answered:target.size,
  participants:[...r.players.values()].map(x=>({name:x.name,score:x.score})).sort((a,b)=>b.score-a.score),
- pairing:!!r.pairKey,solo:!!r.solo,show:r.show,remote:r.remote,game:r.game,controllerOnly:!!r.controllerOnly,controls:!!p&&p.id===r.controller,me:p?.name,selected:p?target.get(p.id):undefined,question:mix.question(r,p),banana:mix.bananaState(r,p),pact:pact.snapshot(r,p)};
+ pairing:!!r.pairKey,solo:!!r.solo,show:r.show,remote:r.remote,game:r.game,controllerOnly:!!r.controllerOnly,controls:!!p&&p.id===r.controller,me:p?.name,selected:p?target.get(p.id):undefined,question:mix.question(r,p),banana:mix.bananaState(r,p),pact:pact.snapshot(r,p),keller:keller.snapshot(r,p),mitlaeufer:crowdAlarm.snapshot(r,p),retry:retry.snapshot(r,p)};
 }
 function timed(r){return r.phase==='question'}
-function advance(r){if(timed(r)&&Date.now()>=r.deadline)mix.close(r)}
+function finishRound(r,now=Date.now()){
+ if(retry.maybeStart(r,now))return;
+ mix.close(r);
+ keller.prepare(r,classics);
+}
+function advance(r){
+ const now=Date.now();
+ if(timed(r)&&now>=r.deadline)finishRound(r,now);
+}
 function checkQuestions(q){
  if(!Array.isArray(q)||!q.length||q.length>40)error(400,'Bitte 1 bis 40 Fragen eingeben.');
  return q.map(x=>{
@@ -100,6 +108,11 @@ const server=http.createServer(async(req,res)=>{
   if([...r.players.values()].some(x=>x.name.toLowerCase()===name.toLowerCase()))error(409,'Dieser Name ist bereits vergeben.');
   const id=token();r.players.set(id,{id,name,score:0});if(pairs){r.controller=id;r.pairKey=null;}return send(200,{code:r.code,key:id});
  }
+ if(path==='/api/keller'||path==='/api/mitlaeufer'){
+  if(!p)error(403,'Bitte zuerst beitreten.');
+  if(path==='/api/keller')keller.choose(r,p,b,error);else crowdAlarm.activate(r,p,b,error);
+  return send(200,summary(r,p));
+ }
  if(path==='/api/pact'){
   if(!p)error(403,'Bitte zuerst beitreten.');
   pact.act(r,p,b,error);return send(200,summary(r,p));
@@ -110,21 +123,21 @@ const server=http.createServer(async(req,res)=>{
  }
  if(path==='/api/answer'){
   if(!p)error(403,'Bitte zuerst beitreten.');
-  mix.submit(r,p,b,error);if(r.solo)mix.close(r);return send(200,summary(r,p));
+  mix.submit(r,p,b,error);if(r.solo||(r.retry&&r.answers.size===r.players.size))finishRound(r);return send(200,summary(r,p));
  }
  if(path!=='/api/control')error(404,'Nicht gefunden.');
  if(!h)error(403,'Nur die Moderation kann das Spiel steuern.');
  if(b.action==='rematch'&&r.phase==='end'&&r.show){
   r.previousQuestions=r.questions;r.questions=mix.pickShow(classics,r.solo||r.players.size<2,r.previousQuestions);r.phase='lobby';r.i=-1;r.game++;
-  r.answers.clear();r.bananas.clear();r.bananaUsed.clear();r.pacts.clear();r.pactUsed.clear();r.deadline=0;r.startsAt=0;
+  r.answers.clear();r.bananas.clear();r.bananaUsed.clear();r.pacts.clear();r.pactUsed.clear();r.keller=null;r.mitlaeufer=null;r.retry=null;r.deadline=0;r.startsAt=0;
   for(const x of r.players.values())x.score=0;
  }
- else if(b.action==='reveal'&&timed(r)){if(Date.now()<r.startsAt)error(409,'Die Lesezeit läuft noch.');if(r.show&&r.answers.size<r.players.size)error(409,'Warte auf alle Antworten oder den Ablauf des Timers.');mix.close(r);}
+ else if(b.action==='reveal'&&timed(r)){if(Date.now()<r.startsAt)error(409,'Die Lesezeit läuft noch.');if(r.retry)error(409,'Die zweite Chance läuft noch.');if(r.show&&r.answers.size<r.players.size)error(409,'Warte auf alle Antworten oder den Ablauf des Timers.');finishRound(r);}
  else if(b.action==='next'&&(r.phase==='lobby'||r.phase==='result')){
   if(r.controllerOnly&&r.phase==='result'&&r.questions[r.i].type==='estimate'&&Date.now()-r.revealedAt<1350)error(409,'Die Auflösung läuft noch.');
   if(r.show&&r.phase==='lobby'&&!r.solo&&r.questions.some(q=>q.type==='crowd')!==(r.players.size>=2))r.questions=mix.pickShow(classics,r.players.size<2,r.previousQuestions);
   if(r.i+1===r.questions.length)r.phase='end';
-  else{r.i++;r.answers.clear();const q=r.questions[r.i];mix.startClock(r,'question',q.text+(q.options?' '+q.options.join(' '):''));}
+  else{if(r.phase==='result'&&r.i===3)keller.apply(r);r.i++;r.retry=null;r.answers.clear();const q=r.questions[r.i];mix.startClock(r,'question',q.text+(q.options?' '+q.options.join(' '):''));}
  }else error(409,'Diese Aktion ist gerade nicht möglich.');
  send(200,summary(r,p));
  }catch(e){send(e.status||500,{error:e.status?e.message:'Beim Server ist ein Fehler aufgetreten.'});if(!e.status)console.error(e);}

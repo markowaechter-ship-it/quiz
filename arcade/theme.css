@@ -202,3 +202,12 @@ body[data-view=home] .notice:empty,.notice:empty{display:none}
 .pact-notice p{margin:0;font-size:clamp(1rem,2.1vh,1.25rem)}
 .pact-notice .round-actions{margin:.35rem 0 0}
 #pact-panel select{display:block;width:100%;margin:.3rem 0 .65rem;padding:.55rem;color:#eafbff;background:#172334;border:1px solid #6fc7dc;border-radius:.4rem;font:inherit}
+
+.trio-notice{margin:.4rem 0;padding:.32rem .55rem;background:#142d3c;color:#e2faff;border:1px solid #6fc7dc;border-radius:.38rem;line-height:1.13;overflow-wrap:anywhere;font-size:clamp(1rem,2.15vh,1.26rem)}
+.trio-notice p{margin:0}
+.trio-notice .round-actions{margin:.35rem 0 .05rem}
+.retry-callout{background:#413018;color:#ffefaf;border-color:#f5c657}
+.retry-callout strong{font-size:1.12em}
+.choice.retry-used{opacity:.55}
+.mitlaeufer-counts strong{display:inline-block}
+.keller-choices button{min-height:2.25rem}

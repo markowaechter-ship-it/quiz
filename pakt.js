@@ -41,11 +41,11 @@ function act(r,player,body,error){
  }else error(400,'Diese Pakt-Aktion gibt es nicht.');
 }
 
-function score(r,question){
+function score(r,question,answers=r.answers){
  if(!r.pacts)return;
  for(const p of roundList(r,r.i)){
   if(p.status!=='accepted'||p.result)continue;
-  const correct=id=>r.answers.has(id)&&r.answers.get(id)===question.correct;
+  const correct=id=>answers.has(id)&&answers.get(id)===question.correct;
   const from=correct(p.from), to=correct(p.to);
   p.result=from&&to?'both':from?'from':to?'to':'neither';
   if(p.result==='both')for(const id of [p.from,p.to])r.players.get(id).score+=bonus;

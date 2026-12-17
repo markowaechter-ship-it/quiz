@@ -67,7 +67,8 @@ const values=s=>Object.fromEntries(s.participants.map(x=>[x.name,x.score]));
  await pact(x,'invite',0,'Fun');await pact(y,'accept',0);
  for(let i=0;i<8;i++){
   await control(rem,'next');
-  await answer(x,i,0);await answer(y,i,0);await control(rem,'reveal');
+  await answer(x,i,0);await answer(y,i,0);const result=await control(rem,'reveal');
+  if(result.retry?.active)for(const player of [x,y])await api('answer',{...player,i,answer:1,retry:true});
   if(i===0){const snap=await state(x);assert.deepEqual(snap.pact.targets,[]);await pact(y,'invite',1,'Quiz',409);}
  }
  await control(rem,'next');await control(rem,'rematch');

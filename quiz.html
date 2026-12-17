@@ -140,6 +140,31 @@ function bananaStage(s,player){
  if(player&&b.targets.length)show+='<form id="banana-form"><label>Wem legst du die Schale hin?<select name="target" id="banana-target" required><option value="" disabled selected>Person auswählen</option>'+b.targets.map(name=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join('')+'</select></label><p>Einmal pro Partie. Liegt die Person falsch oder antwortet nicht, verliert sie '+b.cost+' Punkt. Sonst verlierst du ihn.</p><button class="secondary" type="submit">🍌 Schale legen</button></form>';
  return show?'<section class="banana-card" aria-label="Bananenschale"><h3>🍌 Bananenschale</h3><div role="status">'+show+'</div></section>':'';
 }
+function pactNotice(s,player){
+ const p=s.pact;if(!p)return '';
+ const pairs=[...p.current,...p.upcoming];
+ const notices=pairs.slice(0,2).map(x=>{
+  if(x.result==='both')return x.from+' und '+x.to+': Pakt erfüllt! Je +'+p.bonus+' Punkte.';
+  if(x.result==='neither')return x.from+' und '+x.to+' haben zusammengehalten. Die richtige Antwort leider nicht.';
+  if(x.result==='from'||x.result==='to'){
+   const correct=x.result==='from'?x.from:x.to, other=x.result==='from'?x.to:x.from;
+   return correct+' wusste es. '+other+' hatte Vertrauen. Kein Pakt-Bonus.';
+  }
+  return x.from+' und '+x.to+' haben einen Notfall-Pakt.';
+ });
+ if(pairs.length>2)notices.push('+'+(pairs.length-2)+' weitere Pärchen');
+ if(player&&p.incoming)notices.unshift(p.incoming+' lädt dich zum Notfall-Pakt ein.');
+ if(player&&p.sent)notices.push(p.sent.status==='declined'?p.sent.to+' hat abgelehnt.':'Einladung an '+p.sent.to+' gesendet.');
+ return notices.length?'<div class="pact-notice"><p role="status">🤝 '+esc(notices.join(' '))+'</p>'+(player&&p.incoming?'<div class="round-actions">'+button('pact-accept','Annehmen')+button('pact-decline','Ablehnen',true)+'</div>':'')+'</div>':'';
+}
+function pactLauncher(s,player){
+ return player&&s.pact?.targets.length?button('pact-open','🤝 Notfall-Pakt',true):'';
+}
+function pactPanel(s,player){
+ if(!player||!s.pact?.targets.length)return '';
+ const p=s.pact;
+ return panel('pact-panel','Notfall-Pakt','<p>Einmal pro Partie kannst du jemanden einladen. Liegt ihr beide bei der nächsten Frage richtig, bekommt ihr je <strong>'+p.bonus+' Bonuspunkte</strong>.</p><form id="pact-form"><label>Mit wem willst du dich zusammentun?<select id="pact-target" name="target" required><option value="" disabled selected>Person auswählen</option>'+p.targets.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('')+'</select></label><button type="submit">Pakt anbieten</button></form>');
+}
 function bananaNotice(s){
  const played=s.banana?.current??[], queued=s.banana?.upcoming??[];
  const all=played.length?played:queued;
@@ -176,7 +201,7 @@ function resultBadge(s,player){
 function isReading(s){return Date.now()+s.offset<s.startsAt}
 function draw(s){
  const reading=isReading(s),settling=s.phase==='result'&&s.question?.type==='estimate'&&Date.now()+s.offset<s.revealedAt+1350;
- const signature=JSON.stringify([s.phase,s.i,s.participants,s.answered,s.selected,s.me,s.controls,s.pairing,reading,settling,s.banana,s.game]);if(signature===drawKey)return;const draft=$('typed')?.elements.answer?.value, bananaDraft=$('banana-target')?.value, previous=drawKey?JSON.parse(drawKey):[], focus=document.activeElement?.id, qrOpen=$('lobby-qr')?.open, activePanel=['score-panel','tips-panel','banana-panel'].find(id=>$(id)?.open);drawKey=signature;
+ const signature=JSON.stringify([s.phase,s.i,s.participants,s.answered,s.selected,s.me,s.controls,s.pairing,reading,settling,s.banana,s.pact,s.game]);if(signature===drawKey)return;const draft=$('typed')?.elements.answer?.value, bananaDraft=$('banana-target')?.value,pactDraft=$('pact-target')?.value, previous=drawKey?JSON.parse(drawKey):[], focus=document.activeElement?.id, qrOpen=$('lobby-qr')?.open, activePanel=['score-panel','tips-panel','banana-panel','pact-panel'].find(id=>$(id)?.open);drawKey=signature;
  const host=role==='host', screen=role==='screen'||(host&&s.controllerOnly), player=role==='player'||(host&&s.solo&&!s.controllerOnly), controls=s.controllerOnly?s.controls:host, timed=s.phase==='question';
  skin(player?'controller':'screen',s.phase);
  app.classList.toggle('result-round',s.phase==='result');$('sound').hidden=!screen;
@@ -206,9 +231,11 @@ function draw(s){
   view+='<div class="roster"><div class="roster-head">'+s.participants.length+' '+(s.participants.length===1?'Person ist':'Personen sind')+' dabei</div>'+s.participants.map(x=>'<span class="pill">'+esc(x.name)+'</span>').join('')+'</div>';
   const banana=bananaStage(s,player);
   view+=bananaNotice(s);
-  if(controls||banana)view+='<div class="round-actions lobby-start">'+(controls?button('next',s.solo?'Losspielen':'Quiz starten'):'')+
-   (banana?button('show-banana',s.banana.targets.length?'🍌 Joker einsetzen':'🍌 Bananenschale',true):'')+'</div>';
+  view+=pactNotice(s,player);
+  if(controls||banana||pactLauncher(s,player))view+='<div class="round-actions lobby-start">'+(controls?button('next',s.solo?'Losspielen':'Quiz starten'):'')+
+   (banana?button('show-banana',s.banana.targets.length?'🍌 Joker einsetzen':'🍌 Bananenschale',true):'')+pactLauncher(s,player)+'</div>';
   if(banana)view+=panel('banana-panel','Bananenschale',banana);
+  view+=pactPanel(s,player);
   view+='</div>';
   if(screen&&!s.solo)view+='<div class="qr-tile">'+qr+'</div>';
   view+='</div>';
@@ -245,11 +272,12 @@ function draw(s){
   if(closed&&!settling&&q.comment)view+='<p class="show-cue show-punchline"><b>PIXEL</b> '+esc(q.comment)+'</p>';
   const canAdvance=controls&&(closed&&!settling||!s.solo&&!reading&&!closed&&(!s.show||s.answered===s.participants.length));
   const banana=bananaStage(s,player);
-  view+=bananaNotice(s);
+  view+=bananaNotice(s)+pactNotice(s,player);
   const extra=closed&&!settling;
   view+='<div class="round-actions">'+(canAdvance?(closed?button('next',s.i+1===s.total?'Endstand zeigen':'Nächste Runde'):button('reveal','Jetzt auflösen',true)):'')+
    (extra&&player?button('show-scores','Zwischenstand',true):'')+(extra&&q.type==='estimate'&&q.guesses.length?button('show-tips','Alle Tipps',true):'')+
-   (banana?button('show-banana',s.banana.targets.length?'🍌 Joker einsetzen':'🍌 Bananenschale',true):'')+'</div>';
+   (banana?button('show-banana',s.banana.targets.length?'🍌 Joker einsetzen':'🍌 Bananenschale',true):'')+pactLauncher(s,player)+'</div>';
+  view+=pactPanel(s,player);
   if(extra&&player)view+=panel('score-panel','Zwischenstand',scores(s.participants));
   if(extra&&q.type==='estimate'&&q.guesses.length)view+=panel('tips-panel','Tipps im Schätzduell',estimateStage(q,false));
   if(banana)view+=panel('banana-panel','Bananenschale',banana);
@@ -261,6 +289,16 @@ function draw(s){
  if(sameRound&&draft!==undefined&&$('typed'))$('typed').elements.answer.value=draft;
  if(timed&&previous[1]!==s.i)document.documentElement?.scrollTo(0,0);
  wire('next',()=>act('control',{action:'next'}));wire('reveal',()=>act('control',{action:'reveal'}));wire('finish',reset);wire('rematch',()=>act('control',{action:'rematch'}));
+ if(player&&s.pact){
+  const pactAct=(action,target)=>act('pact',{action,target,round:s.pact.round,game:s.pact.game});
+  wire('pact-open',()=>openPanel('pact-panel'));
+  wire('pact-accept',()=>pactAct('accept'));wire('pact-decline',()=>pactAct('decline'));
+  const pactForm=$('pact-form'),pactTarget=$('pact-target');
+  if(pactForm&&pactTarget){
+   if(s.pact.targets.includes(pactDraft))pactTarget.value=pactDraft;
+   pactForm.onsubmit=e=>{e.preventDefault();pactAct('invite',pactTarget.value);};
+  }
+ }
  wire('show-scores',()=>openPanel('score-panel'));wire('show-tips',()=>openPanel('tips-panel'));wire('show-banana',()=>openPanel('banana-panel'));
  if(sameRound&&activePanel)openPanel(activePanel);
  wire('copy-invite',async()=>{const link=(s.publicOrigin||location.origin)+'/?join='+code;try{await navigator.clipboard.writeText(link);msg('Teilnahmelink kopiert.')}catch{msg('Teilnahmelink: '+link)}});
@@ -273,7 +311,7 @@ function draw(s){
   for(let i=0;i<12;i++)wire('a'+i,()=>act('answer',{answer:i,i:s.i,phase:s.phase}));
   if($('typed'))$('typed').onsubmit=e=>{e.preventDefault();const v=new FormData(e.target).get('answer');act('answer',{answer:Number(v),i:s.i,phase:s.phase})};
  }
- if(sameRound&&focus&&['banana-target','estimate-answer','next','reveal'].includes(focus))$(focus)?.focus?.({preventScroll:true});
+ if(sameRound&&focus&&['banana-target','pact-target','estimate-answer','next','reveal'].includes(focus))$(focus)?.focus?.({preventScroll:true});
 }
 function tick(){
  if(!state||!$('timer'))return;

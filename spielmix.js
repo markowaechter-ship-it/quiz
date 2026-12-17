@@ -1,6 +1,6 @@
 'use strict';
 const {randomInt}=require('node:crypto');
-const show=require('./gameshow');
+const show=require('./gameshow'),pact=require('./pakt');
 const rounds=[
  {type:'estimate',category:'Vögel & andere Tiere',text:'Wie viele Herzen hat ein Oktopus?',value:3,unit:'Herzen'},
  {type:'estimate',category:'Brett- & Denkspiele',text:'Wie viele Felder hat ein normales Schachbrett?',value:64,unit:'Felder'},
@@ -57,6 +57,7 @@ function close(r){
   trap.loss=Math.min(loser.score,bananaCost);
   loser.score-=trap.loss;
  }
+ pact.score(r,q);
 }
 function question(r,p){
  const q=r.questions[r.i];if(!q||r.phase==='end')return null;

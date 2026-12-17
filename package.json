@@ -4,7 +4,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "PORT=3000 node server.js",
-    "test": "node test.js && node test-mix.js && node test-show.js && node test-gameshow.js"
+    "test": "node test.js && node test-mix.js && node test-show.js && node test-gameshow.js && node test-pakt.js"
   },
   "dependencies": {
     "qrcode-generator": "2.0.4"

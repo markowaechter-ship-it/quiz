@@ -14,9 +14,9 @@ header nav{display:flex;gap:.35rem;flex-wrap:wrap;justify-content:flex-end}
 header nav button{background:#22192f;color:var(--text);min-height:36px;border:2px solid #6d5088;padding:.22rem .58rem;border-radius:5px;font-size:clamp(16px,1.1vw,23px)}
 header nav [hidden]{display:none}
 main{display:grid;grid-template-columns:minmax(0,2.77fr) minmax(0,1fr);gap:var(--page-gap);align-items:start;padding:0 0 3vw}
-.cabinet{border:4px solid #5d4a80;border-radius:19px;background:#160e29;overflow:hidden;min-width:0}
-.cabinet-title{position:relative;text-align:center;padding:.22em 3.5rem .28em;border-bottom:4px solid #5d4a80;background:#2b2146;font-size:clamp(17px,1.65vw,33px);line-height:1.05}
-.cabinet-title i{position:absolute;left:1.55%;top:36%;width:.53em;height:.53em;border-radius:50%;background:#f76566;box-shadow:.84em 0 #ffce59,1.68em 0 #4cce66}
+.cabinet{min-width:0}
+.cabinet-title{display:none}
+
 .pane,.result-round{margin:clamp(12px,1.3vw,28px);border:4px solid #fc68d1;border-radius:16px;padding:clamp(22px,4.05vw,84px) clamp(19px,4vw,83px);color:var(--text);box-shadow:0 0 0 2px #49164f,0 0 15px #ff56c8,inset 0 0 0 7px #19122d,inset 0 0 0 10px #5cecff,inset 0 0 20px #3be7f597;isolation:isolate;background:#160f28}
 .pane::before{content:"";position:absolute;z-index:-1;inset:10px 10px 9px;pointer-events:none;background:url(/arcade/tunnel-top.webp) center 9%/78% 10% no-repeat,url(/arcade/tunnel-bottom.webp) center 96%/80% 11% no-repeat,url(/arcade/tunnel-left.webp) left center/13% 92% no-repeat,url(/arcade/tunnel-right.webp) right center/13% 92% no-repeat,radial-gradient(ellipse,#140d22,#190f29);opacity:.9;border-radius:8px}
 .k,.roster-head,.lobby-code-label{font-family:inherit;color:var(--gold);font-weight:400;font-size:1em;letter-spacing:.04em}.pill,.step-tag{border-radius:4px;background:#2d244b;border-color:#64578d;color:var(--mint);font-size:.9em}
@@ -66,7 +66,7 @@ body[data-view=controller] .choice{font-size:clamp(22px,6vw,30px);min-height:2.3
 body[data-view=controller] .grid.answers{gap:13px}
 @media(max-width:970px){main{grid-template-columns:minmax(0,1fr) minmax(0,.42fr)}.round-content{width:83%}.arcade-strip{width:93%}}
 @media(max-width:760px){main{display:block}.arcade-sidebar{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:1.05em}.arcade-card+.arcade-card{margin-top:0}.mast p{display:none}.mast strong{font-size:clamp(20px,3.4vw,38px)}.round-content{width:83%}}
-@media(max-width:540px){header{grid-template-columns:minmax(5.8rem,25%) auto;gap:.6em;padding:.48em 0}.brand{height:3.9rem}.mast{display:none}.cabinet-title{font-size:16px;padding-left:44px;padding-right:6px}.pane{margin:10px}.round-meta{display:flex;justify-content:space-between}.round-meta span:last-child{display:none}body[data-view=controller] .round-meta>span:last-child{display:block}.round-content{width:90%}.round-content .question{font-size:25px}.choice{font-size:20px}.answer-badge{font-size:.55em}body:not([data-view=controller]) .grid.answers{gap:10px}.arcade-coin{display:none}}
+@media(max-width:540px){header{grid-template-columns:minmax(5.8rem,25%) auto;gap:.6em;padding:.48em 0}.brand{height:3.9rem}.mast{display:none}.pane{margin:10px}.round-meta{display:flex;justify-content:space-between}.round-meta span:last-child{display:none}body[data-view=controller] .round-meta>span:last-child{display:block}.round-content{width:90%}.round-content .question{font-size:25px}.choice{font-size:20px}.answer-badge{font-size:.55em}body:not([data-view=controller]) .grid.answers{gap:10px}.arcade-coin{display:none}}
 @media(min-width:1280px){
   body:not([data-view=controller]) .round-content{margin-top:2.35vw;margin-bottom:1.85vw}
   body:not([data-view=controller]) .round-content .question{min-height:3.16em}

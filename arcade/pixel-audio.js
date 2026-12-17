@@ -1,8 +1,8 @@
 (() => {
   'use strict';
 
-  // Pixel uses only this device's sound generator and installed German voices.
-  // No audio context is opened, and no speech is queued, until someone opts in.
+  // Pixel uses only this device's sound generator, no voice.
+  // No audio context is opened until someone switches sound on.
   const AudioContext = window.AudioContext || window.webkitAudioContext;
   const motifs = Object.freeze({
     neutral:    { wave: 'triangle', notes: [[72, 0, .075], [76, .085, .085]] },
@@ -17,34 +17,8 @@
   let context;
   let on = false;
   let toggleVersion = 0;
-  let currentSpeech;
-
-  function germanVoice() {
-    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return null;
-    try {
-      const voiceList = window.speechSynthesis.getVoices();
-      // localService must be explicitly true. Do not let the browser choose a
-      // default voice: some defaults send the entered text to a remote service.
-      const language = voice => (voice.lang || '').toLowerCase().replace(/_/g, '-');
-      const localGerman = voiceList.filter(voice =>
-        voice.localService === true && /^(de)(-|$)/.test(language(voice))
-      );
-      return localGerman.find(voice => language(voice) === 'de-ch')
-        || localGerman.find(voice => language(voice) === 'de-de')
-        || localGerman[0] || null;
-    } catch {
-      return null;
-    }
-  }
-
-  function stopSpeech() {
-    if (!currentSpeech) return;
-    currentSpeech = undefined;
-    try { window.speechSynthesis.cancel(); } catch { /* speech can be unavailable */ }
-  }
 
   function stop() {
-    stopSpeech();
     const now = context?.currentTime || 0;
     for (const { oscillator, envelope } of activeNotes) {
       try {
@@ -80,19 +54,19 @@
             window.clearTimeout(timer);
           }
         }
-      } catch { /* the local speech channel may still work */ }
+      } catch { /* sound stays off if the browser refuses */ }
     }
 
     if (version !== toggleVersion) return on;
-    if (context?.state !== 'running' && !germanVoice()) on = false;
+    if (context?.state !== 'running') on = false;
     return on;
   }
 
-  function playMotif(kind, withSpeech) {
+  function playMotif(kind) {
     if (context?.state !== 'running') return false;
     const motif = Object.prototype.hasOwnProperty.call(motifs, kind) ? motifs[kind] : motifs.neutral;
     const when = context.currentTime + .015;
-    const peak = (motif.wave === 'square' ? .024 : .045) * (withSpeech ? .45 : 1);
+    const peak = motif.wave === 'square' ? .024 : .045;
     let any = false;
 
     for (const [note, offset, seconds] of motif.notes) {
@@ -123,39 +97,13 @@
     return any;
   }
 
-  function say(text, voice) {
-    try {
-      const utterance = new window.SpeechSynthesisUtterance(text);
-      utterance.voice = voice;
-      utterance.lang = voice.lang;
-      utterance.rate = 1.05;
-      utterance.pitch = 1.10;
-      utterance.volume = .78;
-      const clearCurrent = () => {
-        if (currentSpeech === utterance) currentSpeech = undefined;
-      };
-      utterance.onend = clearCurrent;
-      utterance.onerror = clearCurrent;
-      stopSpeech();
-      currentSpeech = utterance;
-      window.speechSynthesis.speak(utterance);
-      return true;
-    } catch {
-      currentSpeech = undefined;
-      return false;
-    }
-  }
-
   function play(event) {
     if (!on || !event) return false;
-    const { id, text, kind = 'neutral', speak = false } = event;
+    const { id, kind = 'neutral' } = event;
     if ((typeof id !== 'string' && typeof id !== 'number') || id === '' || played.has(id)) return false;
-    const line = speak && typeof text === 'string' ? text.trim().slice(0, 240) : '';
-    const voice = line ? germanVoice() : null;
-    const spoken = voice ? say(line, voice) : false;
-    const sounded = playMotif(kind, spoken);
-    if (spoken || sounded) played.add(id);
-    return spoken || sounded;
+    const sounded = playMotif(kind);
+    if (sounded) played.add(id);
+    return sounded;
   }
 
   // Short effects for show moments. Same opt-in rule: silent until "Ton an".
@@ -234,9 +182,7 @@
   window.PixelAudio = Object.freeze({
     toggle: async () => { const result = await toggle(); if (!result) music(null); return result; },
     enabled: () => on,
-    speechAvailable: () => Boolean(germanVoice()),
     stop: stopAll,
-    stopSpeech: stop,
     play,
     sfx,
     music

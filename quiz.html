@@ -273,7 +273,7 @@ function present(s,player,screen,before){
  if(delay>300)window.PixelAudio?.sfx?.('drum');
  later(()=>{
   if(lastPresentation!==id)return;
-  if(player||screen)window.PixelAudio?.play({id,text:commentary,kind,speak:!!commentary&&(player||screen)});
+  if(player||screen)window.PixelAudio?.play({id,kind});
   if(player){
    show?.flash(checkpoint||finale?'gold':win?'good':s.selected===undefined?'gold':'bad');
    show?.vibrate(win?[30,40,30]:s.selected===undefined?20:140);

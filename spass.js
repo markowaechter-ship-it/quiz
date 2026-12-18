@@ -11,6 +11,8 @@ const {randomInt}=require('node:crypto');
 const active=r=>!r.solo&&!r.ladder&&r.players.size>=2;
 const letter=i=>String.fromCharCode(65+i);
 const pick=list=>list[randomInt(list.length)];
+// A calendar year reads «5 Jahre daneben», every other unit stays as it is.
+const gapText=(n,unit)=>fmt(n)+' '+(unit==='Jahr'?(n===1?'Jahr':'Jahre'):unit);
 const fmt=n=>new Intl.NumberFormat('de-CH',{maximumFractionDigits:2}).format(n);
 
 function stats(r,id){
@@ -49,8 +51,8 @@ function afterClose(r,q,initial){
   for(const [id,gap] of gaps){const st=stats(r,id),rel=gap/Math.max(1,Math.abs(q.value));if(st.bestGap===null||rel<st.bestGap)st.bestGap=rel;}
   if(gaps.length>=2){
    const [far]=gaps.slice(-1), [near]=gaps;
-   if(far[1]>0&&far[1]>=Math.abs(q.value)*.5)say(3,name(far[0])+' lag '+fmt(far[1])+' '+q.unit+' daneben. Respekt für so viel Selbstvertrauen.');
-   if(near[1]>0&&near[1]<=Math.abs(q.value)*.05)say(3,name(near[0])+' war nur '+fmt(near[1])+' '+q.unit+' daneben. Verdächtig nah.');
+   if(far[1]>0&&far[1]>=Math.abs(q.value)*.5)say(3,name(far[0])+' lag '+gapText(far[1],q.unit)+' daneben. Respekt für so viel Selbstvertrauen.');
+   if(near[1]>0&&near[1]<=Math.abs(q.value)*.05)say(3,name(near[0])+' war nur '+gapText(near[1],q.unit)+' daneben. Verdächtig nah.');
   }
  }else if(Array.isArray(q.options)){
   const counts=q.options.map((_,i)=>answers.filter(([,a])=>a===i).length), top=Math.max(...counts);

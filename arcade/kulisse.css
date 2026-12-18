@@ -1,0 +1,5 @@
+/* Lebende Kulisse (arcade/kulisse.js). Dunkle Grundfarbe bleibt als Rückfall, bis die Kulisse läuft. */
+html{background:#0b0716}
+#kulisse{position:fixed;left:0;top:0;z-index:-1;pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated;background:#0b0716}
+body.has-kulisse{background:none}
+@media print{#kulisse{display:none}}

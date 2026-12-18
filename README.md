@@ -81,6 +81,8 @@ In jeder Show mit mehreren Leuten kommt nach Frage 7 ein Minispiel, zufällig ei
 - **🕯️ Nachts im Museum** Mit der Taschenlampe Gegenstände nach Hinweisen suchen.
 - **💣 Heisse Bombe** Weiterwerfen, bevor sie hochgeht. Wer sie hat, entscheidet der Server.
 
+**Erst erklären, dann spielen:** Vor jedem Minispiel läuft höchstens 20 Sekunden lang eine kleine Vorführung mit einer gezeichneten Hand (Titel und zwei kurze Zeilen). Wer bereit ist, tippt auf dem Handy „BEREIT!“ (Leertaste oder Enter geht auch, Meldung `{ready:true}` an `/api/mini`). Sind alle bereit, startet nach einem Countdown von 3,2 Sekunden; der Start wird nie nach hinten verschoben. Der grosse Schirm zeigt dieselbe Vorführung und wer schon bereit ist. In der **Tomatenschlacht** gibt es in den ersten 5 Sekunden nur Pixel, einzeln und langsam; danach kommen Gold und die Katze, später wird es schneller.
+
 Regeln und Punkte stehen in `minispiel.js`, die Darstellung in `arcade/minispiel.js`. Die Kulissen (`arcade/mini-*.png`) sind mit [pixelcore](https://github.com/xikhar/pixelcore) vorbeleuchtet. `MINISPIEL=aus` schaltet die Runde ab, `MINISPIEL=turm` (oder `schaut`, `tomaten`, `museum`, `bombe`) wählt immer dasselbe Spiel.
 
 ### Zuverlässigkeit

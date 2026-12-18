@@ -5,7 +5,6 @@
   // callouts and haptics. Everything here is decoration: if a browser lacks a
   // feature, the quiz keeps working without it.
   const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const seenKey = 'pixel-quiz-seen-intros';
   const store = {
     get(key) { try { return localStorage.getItem(key); } catch { return null; } },
     set(key, value) { try { localStorage.setItem(key, value); } catch { /* private mode */ } }
@@ -29,32 +28,30 @@
     window.setTimeout(() => el.remove(), reduced() ? 0 : 260);
   }
 
-  // A title card between phases. `rule` is shown only the first time this
-  // device sees the card's key, so returning players are not slowed down.
-  function intro({ key, icon = '', scene = '', kicker = '', title = '', rule = '', ms = 1900 }) {
+  // A title card before every kind of round: one simple rule, always shown.
+  // `ms` is how long the card stays; a tap closes it earlier.
+  function intro({ icon = '', scene = '', kicker = '', title = '', rule = '', ms = 2400 }) {
     if (!document.body) return;
     closeIntro();
-    let seen = [];
-    try { seen = JSON.parse(store.get(seenKey) || '[]'); } catch { seen = []; }
-    const firstTime = rule && key && !seen.includes(key);
-    if (firstTime) store.set(seenKey, JSON.stringify([...seen, key].slice(-40)));
     const el = layer('show-intro');
     el.setAttribute('aria-hidden', 'false');
     el.setAttribute('role', 'status');
     el.innerHTML = '<div class="show-intro-card">'
+      + '<div class="show-intro-medal">'
       + (scene && window.PixelSprites?.has(scene) ? '<canvas class="show-intro-sprite"></canvas>' : icon ? '<div class="show-intro-icon">' + icon + '</div>' : '')
+      + '</div>'
       + (kicker ? '<p class="show-intro-kicker"></p>' : '')
       + '<p class="show-intro-title"></p>'
-      + (firstTime ? '<p class="show-intro-rule"></p>' : '')
+      + (rule ? '<p class="show-intro-rule"></p>' : '')
       + '</div>';
     if (kicker) el.querySelector('.show-intro-kicker').textContent = kicker;
     el.querySelector('.show-intro-title').textContent = title;
     const stage = el.querySelector('.show-intro-sprite');
     if (stage) window.PixelSprites.run(stage, scene);
-    if (firstTime) el.querySelector('.show-intro-rule').textContent = rule;
+    if (rule) el.querySelector('.show-intro-rule').textContent = rule;
     el.addEventListener('click', closeIntro);
     introEl = el;
-    introTimer = window.setTimeout(closeIntro, firstTime ? ms + 1400 : ms);
+    introTimer = window.setTimeout(closeIntro, ms);
   }
 
   function flash(kind) {

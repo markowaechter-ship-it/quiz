@@ -325,5 +325,58 @@
     return url;
   }
 
-  window.PixelSprites = Object.freeze({ has: name => Object.prototype.hasOwnProperty.call(scenes, name), run, hydrate, overlay, icon, icons: Object.keys(ICONS).filter(k => k !== 'splat') });
+
+  // ---------- Interface symbols (buttons, medals, ranks) ----------
+  // Same pixel style as the reaction icons, kept apart so the reaction bar
+  // does not pick them up. ui(name, scale) gives a crisp data URL.
+  const UI = {
+    play:  ['kk.......', 'kkkk.....', 'kkkkkk...', 'kkkkkkkk.', 'kkkkkkkkk', 'kkkkkkkkk', 'kkkkkkkk.', 'kkkkkk...', 'kkkk.....', 'kk.......'],
+    key:   ['.kkkk.......', 'kyyyyk......', 'kywwykkkkkkk', 'kywkykyyyyyk', 'kyyyykkkYkYk', '.kkkk..kkkkk'],
+    joy:   ['...kk....', '..kmmk...', '..kmmk...', '...kk....', '...kk....', '...kk....', '.kkkkkk..', 'kbbbbbbk.', 'kbwbbbbk.', 'kbbbbbbk.', '.kkkkkk..'],
+    tv:    ['.k.....k.', '..k...k..', '.kkkkkkk.', 'kccccccck', 'kcvvvvvck', 'kcvvvvvck', 'kcvvvvvck', 'kccccccck', '.kkkkkkk.'],
+    phone: ['.kkkkkk.', 'kcccccck', 'kcwwwwck', 'kcwwwwck', 'kcwwwwck', 'kcwwwwck', 'kcwwwwck', 'kcccccck', 'kccckcck', '.kkkkkk.'],
+    snd:   ['....k....', '...kw..k.', 'kkkkw...k', 'kwwkw.k.k', 'kwwkw.k.k', 'kkkkw...k', '...kw..k.', '....k....'],
+    mute:  ['....k....', '...kw....', 'kkkkw.k.k', 'kwwkw..k.', 'kwwkw..k.', 'kkkkw.k.k', '...kw....', '....k....'],
+    banana:['.......kk', '......kyyk', '.....kyyyk', 'kk..kyyyk.', 'kyk.kyyk..', '.kyykyyk..', '..kyyyyk..', '...kkkk...'],
+    pact:  ['.kk.kk.', 'kmmkmmk', 'kmwmmmk', 'kmmmmmk', '.kmmmk.', '..kmk..', '...k...'],
+    eyes:  ['.kkk..kkk.', 'kwwwk.kwwwk', 'kwkwk.kwkwk', 'kwwwk.kwwwk', '.kkk..kkk.'],
+    swords:['k.......k', 'nk.....kn', '.nk...kn.', '..nk.kn..', '...nkn...', '..kykyk..', '.ky.k.yk.', 'kh.....hk'],
+    crown: ['..k..k..k..', '.kyk.kyk.ky', 'kyyykyykyyyk', 'kyyyyyyyyyk', 'kyrykyyyrykk', 'kYYYYYYYYYk', '.kkkkkkkkk.'],
+    medal: ['rrrrrrrrrrr', 'krrrbbbrrrk', '.krrbbbrrk.', '..krbbbrk..', '..kkyyykk..', '.kyyyyyyyk.', 'kyywwyyyyYk', 'kyywyyyyyYk', 'kyyyyyyyyYk', 'kyyyyyyyYYk', '.kyyyyYYYk.', '..kkkkkkk..'],
+    trophy:['kkkkkkkkkkk', 'kyyyyyyyyyk', 'kywyyyyyyYk', 'kywyyyyyyYk', '.kyyyyyyYk.', '..kyyyyYk..', '...kyyYk...', '....kyk....', '....kyk....', '...kkkkk...', '..kYYYYYk..'],
+    check: ['.......kk', '......kggk', 'kk...kggk.', 'kggkkggk..', '.kggggk...', '..kggk....', '...kk.....'],
+    cross: ['kk....kk', 'krk..krk', '.krkkrk.', '..krrk..', '..krrk..', '.krkkrk.', 'krk..krk', 'kk....kk'],
+    star:  ['....k....', '...kyk...', '...kyk...', 'kkkkykkkk', 'kyyyyyyyk', '.kyyyyyk.', '..kyyyk..', '.kyykyyk.', '.kkk.kkk.'],
+    bolt:  ['....kk.', '...kyk.', '..kyyk.', '.kyyyk.', 'kyyyyyk', '.kkkyk.', '...kyk.', '...kk..'],
+    cloud: ['...kkk.....', '.kknnnkk...', 'knnnnnnnnk.', 'knnnnnnnnnk', '.kkkkkkkkk.', '.b..b..b...', '..b..b..b..'],
+    target:['..kkkkk..', '.krrrrrk.', 'krwwwwwrk', 'krwrrrwrk', 'krwrkrwrk', 'krwrrrwrk', 'krwwwwwrk', '.krrrrrk.', '..kkkkk..'],
+    sheep: ['.kkkkkk....', 'kwwwwwwkkk.', 'kwwwwwwksnk', 'kwwwwwwkknk', '.kwwwwwk...', '.kk.kk.kk..'],
+    turtle:['...kkkk....', '..kgggGk.kk', '.kgGgGgGkgk', 'kkkkkkkkkkk', '.kk.kk.kk..'],
+    unicorn:['......y..', '.....kyk.', '..kkkwwk.', '.kwwwwkwk', 'kwwwwwwwk.', 'kwkkwkkwk.', '.k.k.k.k..'],
+    swirl: ['nnnnnnn.', '.nnnnnnn', '..nnnnn.', '.nnnnnnn', '..nnnnn.', '...nnn..'],
+    face:  ['..kkkkk..', '.kyyyyyk.', 'kykyyykyk', 'kyyyyyyyk', 'kykkkkkyk', '.kyyyyyk.', '..kkkkk..'],
+    coin:  ['.kkkkk.', 'kyyyyyk', 'kyYYYyk', 'kyYyyYk', 'kyYYYyk', 'kyyyyyk', '.kkkkk.'],
+    house: ['....kk....', '...kyyk...', '..kyyyyk..', '.kyyyyyyk.', 'kyyyyyyyyk', '.kYYwwYYk.', '.kYYwwYYk.', '.kkkkkkkk.']
+  };
+  const UI_SWAP = { medal2: ['medal', { y: PAL.n, Y: PAL.N }], medal3: ['medal', { y: '#d9843f', Y: '#8a4a1c' }] };
+  const uiCache = new Map();
+  function ui(name, scale = 1) {
+    const alias = UI_SWAP[name], rows = UI[alias ? alias[0] : name];
+    if (!rows || typeof document === 'undefined') return '';
+    const keyName = name + ':' + scale;
+    if (uiCache.has(keyName)) return uiCache.get(keyName);
+    const canvas = document.createElement('canvas');
+    const w = Math.max(...rows.map(r => r.length)), h = rows.length;
+    canvas.width = w * scale; canvas.height = h * scale;
+    const ctx = canvas.getContext?.('2d');
+    if (!ctx) return '';
+    ctx.scale(scale, scale);
+    draw(ctx, rows.map(r => r.padEnd(w, '.')), 0, 0, { swap: alias ? alias[1] : {} });
+    const url = canvas.toDataURL();
+    uiCache.set(keyName, url);
+    return url;
+  }
+  const uiSize = name => { const rows = UI[UI_SWAP[name] ? UI_SWAP[name][0] : name]; return rows ? [Math.max(...rows.map(r => r.length)), rows.length] : null; };
+
+  window.PixelSprites = Object.freeze({ has: name => Object.prototype.hasOwnProperty.call(scenes, name), run, hydrate, overlay, icon, ui, uiSize, icons: Object.keys(ICONS).filter(k => k !== 'splat') });
 })();

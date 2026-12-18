@@ -9,14 +9,15 @@ const {randomInt}=require('node:crypto');
 // MINISPIEL=aus turns the round off, MINISPIEL=<id> always picks that game.
 
 const games={
- schaut:{title:'Pixel schaut!',icon:'🔦',ms:30000,rule:'Finger halten: schleichen. Loslassen: stillstehen. Wer sich bewegt, wenn Pixel schaut, fliegt zurück.'},
- turm:{title:'Avatar-Turm',icon:'🏗️',ms:30000,rule:'Tippen lässt den Avatar fallen. Wer daneben stapelt, verliert auch den obersten. Der höchste Turm gewinnt.'},
- tomaten:{title:'Tomatenschlacht',icon:'🍅',ms:30000,rule:'Triff Pixel mit Tomaten. Gold zählt dreifach. Die Katze kostet zwei Treffer.'},
- museum:{title:'Nachts im Museum',icon:'🕯️',ms:45000,rule:'Dein Finger ist die Taschenlampe. Finde, was gesucht wird, und tippe es an.'},
- bombe:{title:'Heisse Bombe',icon:'💣',ms:36000,rule:'Hast du die Bombe, tippe jemanden an und wirf sie weiter. Jeder Knall kostet 40 Punkte.'},
+ schaut:{title:'Pixel schaut!',icon:'🔦',ms:30000,rule:'Halten = laufen. Loslassen, wenn Pixel schaut!',lines:['Halten = laufen','Loslassen, wenn Pixel schaut!'],doing:'Halten = laufen'},
+ turm:{title:'Avatar-Turm',icon:'🏗️',ms:30000,rule:'Tippen = fallen lassen. Wer stapelt am höchsten?',lines:['Tippen = fallen lassen','Wer stapelt am höchsten?'],doing:'Tippen = fallen lassen'},
+ tomaten:{title:'Tomatenschlacht',icon:'🍅',ms:30000,rule:'Pixel antippen = +1. Katze nicht antippen! −2.',lines:['Pixel antippen = +1','Katze nicht antippen! −2'],doing:'Pixel antippen!'},
+ museum:{title:'Nachts im Museum',icon:'🕯️',ms:45000,rule:'Finger = Taschenlampe. Gesuchtes antippen.',lines:['Finger = Taschenlampe','Gesuchtes antippen'],doing:'Leuchten und antippen'},
+ bombe:{title:'Heisse Bombe',icon:'💣',ms:36000,rule:'Bombe? Schnell jemanden antippen! Wer sie beim Knall hat, verliert Punkte.',lines:['Bombe? Schnell jemanden antippen!','Wer sie beim Knall hat, verliert Punkte'],doing:'Bombe? Jemanden antippen!'},
 };
 const bank=Object.entries(games).map(([id,g])=>({type:'mini',mini:id,category:'Minispiel',text:g.title,showBeat:''}));
-const READ=6500, GRACE=1500, FINDS=5, HOLES=6, HOLD=450, BOOM_COST=40;
+// EXPLAIN: longest wait for the explanation; when everybody is ready the game starts after COUNT.
+const EXPLAIN=20000, COUNT=3200, GRACE=1500, FINDS=5, HOLES=6, HOLD=450, BOOM_COST=40;
 // Things in the museum. The clues live here, the pictures in arcade/minispiel.js.
 const things={
  apfel:'Fiel Newton angeblich auf den Kopf',krone:'Trägt, wer regiert',schluessel:'Öffnet, was zu ist',knochen:'Davon träumt jeder Hund',
@@ -45,15 +46,17 @@ function makePlan(id,ms){
   return {looks};
  }
  if(id==='tomaten'){
-  const pops=[],free=Array(HOLES).fill(0);let t=700,n=0;
-  while(t<ms-1400){
-   const open=free.flatMap((until,hole)=>until+250<t?[hole]:[]);
-   if(open.length){
-    const hole=open[randomInt(open.length)], roll=randomInt(100), kind=n>1&&roll<24?'katze':n>3&&roll<33?'gold':'pixel';
-    const stay=Math.round((kind==='gold'?850:1350)-t/ms*350);
-    pops.push({at:t,until:t+stay,hole,kind});free[hole]=t+stay;n++;
-   }
-   t+=between(420,900)-Math.round(t/ms*200);
+  // Learn first: about 5 s of Pixel only, slowly, one at a time. Then gold (first), the cat (third), later faster.
+  const pops=[],free=Array(HOLES).fill(0);let t=900,n=0,last=-1,lastEnd=0;
+  while(t<ms-1500){
+   const late=t>=5000, rush=t>15000?(t-15000)/(ms-15000):0;
+   const open=free.flatMap((until,hole)=>until+250<t&&hole!==last?[hole]:[]);
+   if(open.length&&(late||t>=lastEnd)){
+    const hole=open[randomInt(open.length)], roll=randomInt(100), late0=pops.filter(p=>p.at>=5000).length, kind=!late?'pixel':late0===0?'gold':late0===1?'pixel':late0===2?'katze':roll<26?'katze':roll<40?'gold':'pixel';
+    const stay=Math.round((kind==='gold'?1000:late?1500:1700)-rush*400);
+    pops.push({at:t,until:t+stay,hole,kind});free[hole]=t+stay;last=hole;lastEnd=t+stay;n++;
+    t+=late?between(520,950)-Math.round(rush*220):stay+between(450,750);
+   }else t+=100;
   }
   return {pops};
  }
@@ -69,11 +72,11 @@ function begin(r,now=Date.now()){
  const q=r.questions[r.i];
  if(!isMini(q)){return;}
  const g=games[q.mini];
- r.startsAt=now+READ;r.deadline=r.startsAt+g.ms+GRACE;
- r.mini={round:r.i,id:q.mini,seed:randomInt(1e9),plan:makePlan(q.mini,g.ms),live:new Map()};
+ r.startsAt=now+EXPLAIN;r.deadline=r.startsAt+g.ms+GRACE;
+ r.mini={round:r.i,id:q.mini,seed:randomInt(1e9),plan:makePlan(q.mini,g.ms),live:new Map(),ready:new Set()};
  if(q.mini==='bombe'){
   const ids=[...r.players.keys()];
-  Object.assign(r.mini,{holder:ids[randomInt(ids.length)],from:null,since:r.startsAt,booms:[],throws:0});
+  Object.assign(r.mini,{holder:ids[ids.length?randomInt(ids.length):0],from:null,since:r.startsAt,booms:[],throws:0});
   nextBoom(r.mini,r.startsAt);
  }
 }
@@ -87,16 +90,28 @@ function tick(r,now=Date.now()){
  while(m.boomAt<=now&&m.boomAt<=end){
   const at=m.boomAt, victim=m.holder, others=[...r.players.keys()].filter(id=>id!==victim);
   m.booms.push({id:victim,at});
-  m.from=null;m.holder=others[randomInt(others.length)]??victim;m.since=at+1400;
+  m.from=null;m.holder=others.length?others[randomInt(others.length)]:victim;m.since=at+1400;
   nextBoom(m,m.since);
  }
 }
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+// Everybody ready: start after the countdown instead. Only ever earlier, never later.
+function moveStart(r,m,to){
+ const by=to-r.startsAt;if(by>=0)return;
+ r.startsAt=to;r.deadline+=by;
+ if(m.id==='bombe'){m.since+=by;m.boomAt+=by;}
+}
+function ready(r,m,p,now){
+ if(now>=r.startsAt)return;
+ (m.ready||=new Set()).add(p.id);
+ if([...r.players.keys()].every(id=>m.ready.has(id)))moveStart(r,m,now+COUNT);
+}
 const limits={schaut:100,turm:60,tomaten:120,museum:FINDS};
 function act(r,p,b,error,now=Date.now()){
  const m=current(r);
  if(!m||r.phase!=='question'||b.i!==r.i||b.game!==r.game)error(409,'Das Minispiel ist schon vorbei.');
+ if(b.ready===true){ready(r,m,p,now);return;}
  if(now<r.startsAt)error(409,'Gleich geht es los.');
  if(m.id==='bombe'){
   tick(r,now);
@@ -151,8 +166,8 @@ function close(r,add){
 function snapshot(r,p,closed){
  const m=current(r);if(!m)return {};
  const g=games[m.id], person=id=>r.players.get(id);
- const out={id:m.id,icon:g.icon,rule:g.rule,ms:g.ms,seed:m.seed,plan:m.plan,
-  players:[...r.players.values()].map(x=>{const l=m.live.get(x.id);return {name:x.name,avatar:x.avatar,v:raw(r,x.id),n:l?.n||0,x:l?.x||0,y:l?.y||0,done:!!l?.done};})};
+ const out={id:m.id,icon:g.icon,rule:g.rule,lines:g.lines,doing:g.doing,ms:g.ms,seed:m.seed,plan:m.plan,
+  players:[...r.players.values()].map(x=>{const l=m.live.get(x.id);return {name:x.name,avatar:x.avatar,ready:m.ready?.has(x.id)||false,v:raw(r,x.id),n:l?.n||0,x:l?.x||0,y:l?.y||0,done:!!l?.done};})};
  if(m.id==='bombe')out.bomb={holder:person(m.holder)?.name,from:person(m.from)?.name,since:m.since,throws:m.throws,booms:m.booms.map(b=>({name:person(b.id)?.name,at:b.at}))};
  if(closed&&m.result)out.result=m.result.map(x=>({name:person(x.id)?.name||'?',avatar:person(x.id)?.avatar,points:x.points,label:x.label}));
  return out;
@@ -173,4 +188,4 @@ function comment(r){
  if(!m.throws)return 'Niemand hat geworfen. Mutig. Oder eingeschlafen.';
  return last.v?name(last)+' ist '+times(last.v)+' explodiert. Die Augenbrauen wachsen nach.':'Kein Knall? Die Bombe beschwert sich beim Hersteller.';
 }
-module.exports={games,bank,things,isMini,enabled,insert,makePlan,begin,tick,act,close,snapshot,comment,points,READ,FINDS};
+module.exports={games,bank,things,isMini,enabled,insert,makePlan,begin,tick,act,close,snapshot,comment,points,EXPLAIN,COUNT,READ:EXPLAIN,FINDS};

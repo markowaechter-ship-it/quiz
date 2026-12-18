@@ -1,27 +1,13 @@
-/* Pixel-Quiz show layer: intros, host, reveal sequence, remote pad.
-   Loaded after theme.css, so equal selectors here win. */
+/* Pixel-Quiz Show-Ebene: Titelkarten, Moderation, Auflösung, Fernbedienung.
+   Wird nach theme.css geladen; gleiche Selektoren gewinnen hier. */
 
-/* ---------- Answer colours (same on TV, phone and remote pad) ---------- */
-.choice.opt-0 strong,.pad.opt-0{--opt:#ff5d7a;--opt-dark:#8d1f3c}
-.choice.opt-1 strong,.pad.opt-1{--opt:#4fb8ff;--opt-dark:#1c4f8e}
-.choice.opt-2 strong,.pad.opt-2{--opt:#ffd35a;--opt-dark:#8a6312}
-.choice.opt-3 strong,.pad.opt-3{--opt:#5fe08f;--opt-dark:#1e6b43}
-.choice[class*=opt-] strong{background:var(--opt);border-color:#fff;color:#1b1030;text-shadow:none;box-shadow:0 0 0 3px var(--opt-dark)}
-
-/* ---------- Pixel the host ---------- */
-.pixel-host{display:flex;align-items:flex-end;gap:.55rem;margin:.45rem 0 .6rem;min-height:3.2rem}
-.pixel-host svg{flex:0 0 auto;width:3.1rem;height:3.1rem;image-rendering:pixelated;filter:drop-shadow(0 0 8px #50e7ff88)}
-.pixel-host .bubble{position:relative;margin:0;max-width:none;padding:.45rem .7rem;background:#fffaff;color:#1d1236;border-radius:.6rem;line-height:1.15;font-size:clamp(17px,1.25vw,26px);box-shadow:3px 3px 0 #6b4fb0;text-shadow:none}
-.pixel-host .bubble::before{content:"";position:absolute;left:-.45rem;bottom:.6rem;border:.3rem solid transparent;border-right:.45rem solid #fffaff;border-left:0}
-.pixel-host .bubble b{color:#7a3fc8;margin-right:.3em}
-body[data-view=screen] .pixel-host svg{width:4.6rem;height:4.6rem}
-body[data-view=screen] .pixel-host .bubble{font-size:clamp(20px,1.6vw,34px)}
+/* ---------- Pixel, die Moderation (Bewegung) ---------- */
 @media(prefers-reduced-motion:no-preference){
- .pixel-host svg{animation:host-bob 2.4s ease-in-out infinite}
+ .pixel-host svg{animation:host-bob 2.4s steps(4,end) infinite}
  .pixel-host.talking .mouth{animation:host-talk .26s steps(1) 10}
- .pixel-host.happy svg{animation:host-jump .5s ease-out 3}
- .pixel-host.sad svg{animation:host-droop 1.2s ease-out both}
- .pixel-host .bubble{animation:bubble-pop .35s var(--bubble-delay,0ms) cubic-bezier(.2,1.6,.4,1) both}
+ .pixel-host.happy svg{animation:host-jump .5s steps(5,end) 3}
+ .pixel-host.sad svg{animation:host-droop 1.2s steps(6,end) both}
+ .pixel-host .bubble{animation:bubble-pop .35s var(--bubble-delay,0ms) steps(5,end) both}
 }
 @keyframes host-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes host-talk{0%{opacity:1}50%{opacity:0}}
@@ -43,24 +29,33 @@ body[data-view=screen] .pixel-host .bubble{font-size:clamp(20px,1.6vw,34px)}
 .crown{display:inline-block;margin-right:.15em;filter:drop-shadow(0 0 6px #ffdc76)}
 .score li{transition:background .3s}
 
-/* ---------- Phase intro card ---------- */
-.show-intro{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(circle,#2b1559ee 0,#0c0619f2 70%);cursor:pointer;padding:1rem}
-.show-intro-card{text-align:center;display:grid;justify-items:center;gap:.35rem;max-width:34rem}
-.show-intro-icon{font-size:clamp(64px,14vw,150px);line-height:1;filter:drop-shadow(0 0 22px #ffdc76aa)}
-.show-intro-kicker{margin:0;color:#a2efff;letter-spacing:.18em;text-transform:uppercase;font-size:clamp(18px,2.2vw,34px)}
-.show-intro-title{margin:0;max-width:none;font:400 clamp(26px,5.2vw,72px)/1.2 PressStart,VT323,monospace;color:#ffdc76;text-shadow:3px 4px #a23b7c,0 0 24px #ff58bc88}
-.show-intro-rule{margin:.6rem 0 0;max-width:24ch;color:#fff;font-size:clamp(22px,2.4vw,40px);line-height:1.15;background:#ffffff14;border:2px solid #ffffff33;border-radius:.6rem;padding:.4rem .8rem}
+
+/* ---------- Titelkarte vor jeder Frageart ----------
+   Messingtafel mit Medaillon, Name der Runde und genau EINER Regel. */
+.show-intro{position:fixed;inset:0;overflow:hidden;z-index:50;display:grid;place-items:center;padding:1rem;cursor:pointer;
+ background:conic-gradient(from 0deg at 50% 46%,#ffffff0d 0 5%,transparent 5% 10%,#ffffff0d 10% 15%,transparent 15% 20%,#ffffff0d 20% 25%,transparent 25% 30%,#ffffff0d 30% 35%,transparent 35% 40%,#ffffff0d 40% 45%,transparent 45% 50%,#ffffff0d 50% 55%,transparent 55% 60%,#ffffff0d 60% 65%,transparent 65% 70%,#ffffff0d 70% 75%,transparent 75% 80%,#ffffff0d 80% 85%,transparent 85% 90%,#ffffff0d 90% 95%,transparent 95%),#0a0518e6}
+.show-intro-card{position:relative;display:grid;justify-items:center;gap:calc(var(--px)*3);width:min(92vw,40rem);padding:calc(var(--px)*7) calc(var(--px)*6) calc(var(--px)*6);text-align:center;
+ border:var(--frame) solid var(--ink);border-image:url(/arcade/ui-brass.png) 8 stretch;
+ background:url(/arcade/ui-glass.png) 0 0/calc(var(--px)*4) calc(var(--px)*4),linear-gradient(#24165a,#0d0720);box-shadow:0 calc(var(--px)*4) 0 #0009}
+.show-intro-medal{display:grid;place-items:center;width:clamp(150px,34vmin,300px);aspect-ratio:1.25;margin-top:calc(var(--px)*-1);background:#0a0618;box-shadow:inset 0 0 0 var(--px) #000,inset 0 0 0 calc(var(--px)*2) var(--gold-lo),inset 0 0 0 calc(var(--px)*3) #000,0 0 0 var(--px) var(--ink)}
+.show-intro-icon{font-size:clamp(64px,14vw,120px);line-height:1}
+.show-intro-kicker{margin:0;color:var(--gold);letter-spacing:.06em;text-transform:uppercase;font-size:clamp(19px,2.2vw,30px)}
+.show-intro-title{margin:0;max-width:none;font:400 clamp(30px,5.4vw,72px)/1.1 VT323,monospace;color:#fff3b8;text-shadow:calc(var(--px)*1) calc(var(--px)*1) 0 #a23b7c,calc(var(--px)*2) calc(var(--px)*2) 0 #000;overflow-wrap:anywhere}
+.show-intro-rule{margin:calc(var(--px)*2) 0 0;max-width:22ch;color:#fff;font-size:clamp(26px,3vw,46px);line-height:1.08;padding:.25em .6em;background:#07031a;box-shadow:inset 0 0 0 var(--px) #3a2c6c}
+.show-intro-sprite{width:clamp(130px,28vmin,260px);height:auto;image-rendering:pixelated}
 .show-intro.leaving{opacity:0;transition:opacity .25s}
 @media(prefers-reduced-motion:no-preference){
- .show-intro{animation:intro-fade .2s ease-out both}
- .show-intro-icon{animation:intro-icon .7s cubic-bezier(.2,1.7,.4,1) both}
- .show-intro-title{animation:intro-slam .45s .12s cubic-bezier(.2,1.4,.4,1) both}
- .show-intro-kicker{animation:intro-fade .3s .05s both}
- .show-intro-rule{animation:intro-fade .4s .45s both}
+ .show-intro{animation:intro-fade .2s steps(3,end) both}
+ .show-intro-card{animation:intro-board .5s steps(7,end) both}
+ .show-intro-medal{animation:intro-icon .6s .15s steps(6,end) both}
+ .show-intro-title{animation:intro-slam .4s .25s steps(5,end) both}
+ .show-intro-kicker{animation:intro-fade .3s .1s both}
+ .show-intro-rule{animation:intro-fade .4s .5s both}
 }
 @keyframes intro-fade{from{opacity:0}}
-@keyframes intro-icon{from{transform:scale(0) rotate(-25deg)}}
-@keyframes intro-slam{from{transform:scale(2.2);opacity:0}}
+@keyframes intro-board{from{transform:translateY(-110vh)}60%{transform:translateY(calc(var(--px)*3))}}
+@keyframes intro-icon{from{transform:scale(0)}}
+@keyframes intro-slam{from{transform:scale(1.8);opacity:0}}
 
 /* ---------- Flash, confetti, coins, callouts ---------- */
 .show-flash{position:fixed;inset:0;z-index:40;pointer-events:none;animation:flash .65s ease-out both}
@@ -77,6 +72,7 @@ body[data-view=screen] .pixel-host .bubble{font-size:clamp(20px,1.6vw,34px)}
 @media(prefers-reduced-motion:no-preference){.show-callout{animation:callout-in .45s cubic-bezier(.2,1.6,.4,1) both}}
 @keyframes callout-in{from{transform:translate(-50%,-40px) scale(.7);opacity:0}}
 
+
 /* ---------- Reveal sequence (time-synced, survives redraws) ----------
    --t is the negative time since the reveal; each step adds its own offset. */
 @media(prefers-reduced-motion:no-preference){
@@ -89,39 +85,34 @@ body[data-view=screen] .pixel-host .bubble{font-size:clamp(20px,1.6vw,34px)}
  #app.reveal-seq .pixel-host svg{animation-delay:calc(var(--t,0ms) + 1900ms)}
 }
 @keyframes drumroll{0%,100%{transform:none}10%,30%,50%,70%,90%{transform:translateX(-2px)}20%,40%,60%,80%{transform:translateX(2px)}}
-@keyframes fade-wrong{to{opacity:.42;filter:grayscale(.6)}}
+@keyframes fade-wrong{from{opacity:1}to{opacity:1}}
 @keyframes glow-right{0%{transform:scale(1)}30%{transform:scale(1.06);filter:brightness(1.5)}100%{transform:scale(1);filter:none}}
 @keyframes badge-slam{from{opacity:0;transform:scale(1.8)}to{opacity:1;transform:none}}
+
 
 /* ---------- Phase change ---------- */
 @media(prefers-reduced-motion:no-preference){#app.enter{animation:phase-in .35s ease-out}}
 @keyframes phase-in{from{opacity:0;transform:translateY(10px)}}
 
-/* ---------- Where am I looking? (lobby + header) ---------- */
-.view-choice{margin:.9rem 0 .2rem}
-.view-choice p{margin:0 0 .4rem}
-.view-choice .row{gap:.5rem}
-.view-choice button[aria-pressed=true]{background:linear-gradient(#ffe7a0,#ffb84d);color:#3a1b00;border-color:#fff}
-#viewmode{min-width:2.7rem;padding-inline:.5rem;font-size:1.15em}
 
-/* ---------- Remote pad: phone as controller ---------- */
-.pad-grid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin:.8rem 0}
-.pad{min-height:clamp(7.5rem,24vh,12rem);display:grid;place-items:center;align-content:center;gap:.1rem;background:linear-gradient(var(--opt),var(--opt-dark));color:#1b1030;border:4px solid #fff;border-radius:1rem;box-shadow:0 6px 0 var(--opt-dark),0 0 0 3px #1b1030;font-size:clamp(46px,14vw,80px);line-height:1;text-shadow:none;padding:0}
-.pad .shape{font-size:.42em;opacity:.75}
-.pad:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 var(--opt-dark),0 0 0 3px #1b1030}
-.pad.picked{outline:5px solid #fff;outline-offset:3px}
-.pad:disabled:not(.picked){filter:grayscale(.7) brightness(.55)}
+/* ---------- Wo schaue ich hin? (Lobby + Kopfzeile) ---------- */
+#viewmode{min-width:48px;padding-inline:.5em}
+
+/* ---------- Fernbedienung: grosse Tasten auf dem Handy ---------- */
+.pad-grid{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--px)*5);margin:calc(var(--px)*4) 0;padding:calc(var(--px)*5) calc(var(--px)*5) calc(var(--px)*2);
+ background:linear-gradient(#0000004d 0 calc(var(--px)*2),transparent calc(var(--px)*2)),url(/arcade/ui-wood.png) 0 0/calc(var(--px)*32) calc(var(--px)*32);
+ box-shadow:inset 0 var(--px) 0 #8a5a30,inset 0 calc(var(--px)*2) 0 var(--ink),0 0 0 var(--px) var(--ink)}
+.pad.opt-0{--face:#c9283f;--hi:#ff7a8e;--lo:#8e1a2e;--base:#58101c;--on:#fff}
+.pad.opt-1{--face:#2166d4;--hi:#72b5ff;--lo:#173f93;--base:#0d2560;--on:#fff}
+.pad.opt-2{--face:#f3b51d;--hi:#fff09a;--lo:#c98a0b;--base:#7a4f08;--on:#241203}
+.pad.opt-3{--face:#13824a;--hi:#6fe0a0;--lo:#0c5a33;--base:#073821;--on:#fff}
+.pad{--d:4;width:100%;min-height:clamp(7.5rem,24vh,12rem);display:grid;place-items:center;align-content:center;gap:.1em;padding:0;font-size:clamp(46px,14vw,84px);line-height:1;margin-bottom:calc(var(--px)*(var(--d) + 1))}
+.pad .shape{font-size:.42em;opacity:.8}
+.pad.picked{--d:.5;transform:translateY(calc(var(--px)*3.5));box-shadow:calc(var(--px)*-1) 0 0 0 var(--ink),var(--px) 0 0 0 var(--ink),0 calc(var(--px)*-1) 0 0 var(--ink),0 var(--px) 0 0 var(--ink),0 0 0 calc(var(--px)*2) #fff,0 0 0 calc(var(--px)*3) var(--ink),0 0 0 calc(var(--px)*4) var(--gold),0 0 0 calc(var(--px)*6) #ffd35a55}
+.pad:disabled:not(.picked){filter:grayscale(.75) brightness(.55)}
 .pad.retry-used{filter:grayscale(1) brightness(.4)}
-.remote-hint{text-align:center;color:#e0d6ed;margin:.3rem 0}
-.remote-result .result-badge{transform:scale(1.15);margin:1.2rem 0}
-
-/* ---------- TV stage: use the whole screen during a round ---------- */
-body[data-view=screen]:is([data-phase=question],[data-phase=result]) .mast{visibility:hidden;height:0;overflow:hidden}
-body[data-view=screen]:is([data-phase=question],[data-phase=result]) .question{font-size:clamp(28px,5.2vh,72px);min-height:2.6em}
-body[data-view=screen]:is([data-phase=question],[data-phase=result]) .choice{font-size:clamp(22px,4.1vh,58px);min-height:2.3em}
-body[data-view=screen]:is([data-phase=question],[data-phase=result]) .round-meta{font-size:clamp(18px,2.6vh,34px)}
-body[data-view=screen]:is([data-phase=question],[data-phase=result]) .clockline strong{font-size:clamp(26px,4.4vh,60px)}
-body[data-view=screen]:is([data-phase=question],[data-phase=result]) .score li{font-size:clamp(18px,3vh,40px)}
+.remote-hint{text-align:center;color:var(--muted);margin:.3rem 0}
+.remote-result .result-badge{margin:calc(var(--px)*6) auto}
 
 /* ---------- Code-drawn pixel animations (arcade/sprites.js) ---------- */
 canvas[data-scene],.show-intro-sprite,.sprite-overlay canvas{image-rendering:pixelated;image-rendering:crisp-edges}
@@ -137,62 +128,36 @@ canvas[data-scene],.show-intro-sprite,.sprite-overlay canvas{image-rendering:pix
 .sprite-overlay.leaving{opacity:0;transition:opacity .25s}
 @media(prefers-reduced-motion:no-preference){.sprite-overlay:not(.anchored){animation:callout-in .35s cubic-bezier(.2,1.6,.4,1) both}}
 
-/* ---------- Desktop stage: centred and sized to its content ----------
-   The game sits like a cabinet screen in the middle of the window; the neon
-   backdrop frames it. Width follows the job of the screen, height follows
-   the content. Phones (<=760px) fill the whole screen instead. */
-body{--stage:min(1240px,94vw);display:flex!important;flex-direction:column;min-height:100dvh!important}
-body:is([data-view=home],[data-phase=setup],[data-phase=join]){--stage:min(760px,94vw)}
-body:is([data-phase=lobby],[data-phase=end]){--stage:min(1040px,94vw)}
-body[data-view=controller]:is([data-phase=question],[data-phase=result]){--stage:min(980px,94vw)}
-body>header,body>main{width:var(--stage)!important;max-width:none!important;margin-inline:auto!important}
-body>main{flex:1 0 auto;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(250px,300px);gap:clamp(14px,1.6vw,28px)!important;align-items:start!important;align-content:center;padding:0 0 clamp(18px,5vh,56px)!important}
-body:is([data-view=home],[data-phase=setup],[data-phase=join],[data-phase=lobby],[data-phase=end])>main,body[data-view=controller]>main{grid-template-columns:minmax(0,1fr)}
-.round-content{width:auto!important;max-width:none!important}
-.round-content .grid.answers{grid-auto-rows:auto}
-body .pane .round-content .grid.answers .choice{min-height:clamp(4.25rem,10vh,7rem);font-size:clamp(1.15rem,1.75vw,1.9rem);line-height:1.12}
-body>header{padding-inline:clamp(4px,.5vw,10px)!important}
-body>header .brand{justify-self:start}
-body>header .brand img{object-position:left center}
-@media(max-width:760px){
- body>main{display:flex!important;flex-direction:column;padding-bottom:8px!important}
- body>main>.cabinet{flex:1 1 auto;display:flex;flex-direction:column}
- .cabinet>.pane{flex:1 1 auto;display:flex;flex-direction:column}
- .cabinet>.pane>*{flex-shrink:0}
-}
+.sprite-overlay{position:fixed;left:50%;bottom:clamp(12px,6vh,60px);z-index:48;transform:translateX(-50%);pointer-events:none;padding:calc(var(--px)*3);background:#0a0518e6;box-shadow:0 0 0 var(--px) var(--ink),0 0 0 calc(var(--px)*2) var(--gold),0 0 0 calc(var(--px)*3) var(--ink),0 calc(var(--px)*6) 0 calc(var(--px)*3) #0008}
 
-/* ---------- Tap feedback: squeeze on press, spring back on release ---------- */
-:is(button,[role=button],.choice,.pad,summary){transition:transform .09s ease-out,filter .09s ease-out}
-:is(button,[role=button],.choice,.pad,summary).is-pressed{transform:scale(.92)!important;filter:brightness(1.18)}
-:is(button,[role=button],.choice,.pad,summary).is-sprung{animation:tap-spring .42s cubic-bezier(.3,1.9,.45,1)}
-@keyframes tap-spring{0%{transform:scale(.92)}45%{transform:scale(1.06)}72%{transform:scale(.985)}100%{transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){
- :is(button,[role=button],.choice,.pad,summary).is-pressed{transform:none!important;filter:brightness(1.3)}
- :is(button,[role=button],.choice,.pad,summary).is-sprung{animation:none}
-}
+/* ---------- Tasten: einrasten beim Drücken ---------- */
+:is(button,[role=button],.choice,.pad,summary){transition:none}
+.choice.is-pressed,.pad.is-pressed{--d:.5;transform:translateY(calc(var(--px)*2.5))!important;filter:brightness(1.15)}
+summary.is-pressed{filter:brightness(1.2)}
+:is(.choice,.pad).is-sprung{animation:none}
 
-/* ---------- Reactions ---------- */
-.react-bar{position:fixed;left:50%;width:max-content;max-width:calc(100vw - 1rem);bottom:max(.6rem,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;gap:.35rem;padding:.4rem .5rem;border:3px solid #ffd447;border-radius:14px;background:rgba(20,12,40,.92);box-shadow:0 4px 0 #000,0 0 18px rgba(255,212,71,.35)}
+/* ---------- Reaktionsleiste: Tastenreihe unten ---------- */
+.react-bar{position:fixed;left:50%;width:max-content;max-width:calc(100vw - 1rem);bottom:max(.6rem,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;gap:calc(var(--px)*3);padding:calc(var(--px)*3) calc(var(--px)*4);background:#120a2a;box-shadow:inset 0 0 0 var(--px) #3a2c6c,0 0 0 var(--px) var(--ink),0 0 0 calc(var(--px)*2) var(--gold),0 0 0 calc(var(--px)*3) var(--ink),0 calc(var(--px)*5) 0 calc(var(--px)*3) #0008}
 .react-bar[hidden]{display:none}
-.react-bar button{min-width:0;width:3rem;height:3rem;padding:.3rem;margin:0;border:2px solid transparent;border-radius:10px;background:rgba(255,255,255,.06);box-shadow:none;display:grid;place-items:center;cursor:pointer}
-.react-bar button:hover,.react-bar button:focus-visible{border-color:#ffd447;background:rgba(255,212,71,.15)}
-.react-bar button img{width:2.1rem;height:2.1rem;image-rendering:pixelated}
+.react-bar button{min-width:0;width:calc(var(--px)*18);height:calc(var(--px)*18);min-height:48px;padding:calc(var(--px)*1.5);margin:0;display:grid;place-items:center;--face:#2b2058;--hi:#4a3a9a;--lo:#201748;--base:#120b2e;--d:1;margin-bottom:calc(var(--px)*2)}
+.react-bar button img{width:calc(var(--px)*12);height:calc(var(--px)*12);image-rendering:pixelated}
 .react-bar.cooling button{opacity:.45}
 body.has-react-bar main{padding-bottom:5rem}
-.reaction-fly{position:fixed;bottom:5rem;z-index:70;pointer-events:none;display:grid;justify-items:center;gap:.15rem;transform:translate(-50%,0)}
-.reaction-fly img{width:clamp(3rem,6vw,5.5rem);height:auto;image-rendering:pixelated;filter:drop-shadow(0 3px 0 rgba(0,0,0,.6))}
-.reaction-fly span{font:700 .8rem/1 "Press Start 2P",monospace;color:#fff;background:rgba(0,0,0,.7);padding:.25rem .4rem;border-radius:6px;white-space:nowrap}
+.reaction-fly{position:fixed;max-width:100vw;bottom:5rem;z-index:70;pointer-events:none;display:grid;justify-items:center;gap:.15rem;transform:translate(-50%,0)}
+.reaction-fly img{width:clamp(3rem,6vw,5.5rem);height:auto;image-rendering:pixelated}
+.reaction-fly span{font:400 clamp(16px,1.4vw,24px)/1 VT323,monospace;color:#fff;background:#000c;padding:.2em .4em;white-space:nowrap;box-shadow:0 0 0 var(--px) var(--ink)}
 .reaction-fly.splatted img{width:clamp(5rem,11vw,9rem)}
 .reaction-fly.still{bottom:40vh}
-/* ---------- Awards ---------- */
-.awards{margin:1rem 0;text-align:left}
-.awards h2{margin:0 0 .6rem;font-size:clamp(1rem,2vw,1.35rem);color:#ffd447}
-.awards ol{list-style:none;margin:0;padding:0;display:grid;gap:.5rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
-.awards li{display:flex;gap:.7rem;align-items:center;padding:.6rem .75rem;border:2px solid rgba(255,212,71,.55);border-radius:10px;background:rgba(255,212,71,.07);animation:award-in .5s calc(var(--i)*.45s + .4s) both cubic-bezier(.2,1.4,.4,1)}
-.award-icon{font-size:2rem;line-height:1}
-.award-text{display:grid;gap:.15rem}
-.award-text b{color:#ffd447}
-.award-text small{opacity:.8}
+@media(max-width:760px){body.has-react-bar>main{padding-bottom:calc(4.8rem + env(safe-area-inset-bottom))!important}
+ .react-bar{left:0;right:0;width:auto;max-width:none;transform:none;bottom:0;justify-content:space-around;padding:calc(var(--px)*3) .5rem calc(var(--px)*3 + env(safe-area-inset-bottom));box-shadow:inset 0 var(--px) 0 #3a2c6c,0 calc(var(--px)*-1) 0 var(--ink),0 calc(var(--px)*-2) 0 var(--gold),0 calc(var(--px)*-3) 0 var(--ink)}}
+
+/* ---------- Auszeichnungen: kleine Messingschilder ---------- */
+.awards{margin:1em 0;text-align:left}
+.awards h2{margin:0 0 .6em;font:400 clamp(.7rem,1.3vw,1rem)/1.4 PressStart,VT323,monospace;color:var(--gold);text-transform:uppercase}
+.awards ol{list-style:none;margin:0;padding:0;display:grid;gap:calc(var(--px)*4);grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
+.awards li{display:flex;gap:.7em;align-items:center;padding:.45em .7em;background:#2a2108;box-shadow:inset 0 0 0 var(--px) var(--gold-lo),0 0 0 var(--px) var(--ink),0 calc(var(--px)*2) 0 var(--px) #0006;animation:award-in .5s calc(var(--i)*.45s + .4s) steps(6,end) both}
+.award-icon{font-size:2em;line-height:1}
+.award-text{display:grid;gap:.1em}.award-text b{color:var(--gold);font-weight:400}.award-text small{color:#ecdcff;font-size:.85em}
 @keyframes award-in{from{opacity:0;transform:translateY(12px) scale(.85)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.awards li{animation:none}}
 
@@ -208,14 +173,15 @@ body.has-react-bar main{padding-bottom:5rem}
 .wake-screen.awake h1{color:#5dff9a}
 @media (prefers-reduced-motion:reduce){.wake-dots span{animation:none}}
 
-/* ---------- Bluff round ---------- */
+
+/* ---------- Bluff ---------- */
 .bluff-form input{text-transform:none}
-.bluff-reveal{margin:1rem 0;text-align:left}
-.bluff-reveal h3{margin:0 0 .5rem;color:#ffd447}
-.bluff-reveal ul{list-style:none;margin:0;padding:0;display:grid;gap:.45rem}
-.bluff-reveal li{display:grid;gap:.2rem;padding:.55rem .75rem;border-left:4px solid #ff5fa2;background:rgba(255,95,162,.08);border-radius:6px}
-.bluff-reveal q{font-weight:700;quotes:"«" "»"}
-.bluff-reveal em{color:#5dff9a;font-style:normal;font-weight:700}
+.bluff-reveal{margin:1em 0;text-align:left}
+.bluff-reveal h3{margin:0 0 .5em;color:var(--gold);font-size:1.1em}
+.bluff-reveal ul{list-style:none;margin:0;padding:0;display:grid;gap:calc(var(--px)*4)}
+.bluff-reveal li{display:grid;gap:.15em;padding:.4em .7em;background:#2a0f2a;box-shadow:inset var(--px) 0 0 #ff5fa2,inset 0 0 0 var(--px) #5a2a5a,0 0 0 var(--px) var(--ink)}
+.bluff-reveal q{quotes:"«" "»";color:#fff}
+.bluff-reveal em{color:#5dff9a;font-style:normal}
 
 /* ---------- Random events ---------- */
 .event-banner{margin:.25rem 0 .6rem;padding:.5rem .8rem;border:2px dashed #ffd447;border-radius:10px;background:rgba(255,212,71,.1);text-align:center;animation:event-pop .6s cubic-bezier(.2,1.6,.4,1) both}
@@ -229,62 +195,8 @@ h2.question.flip{transform:rotate(180deg);transition:transform .6s}
 .nick{font-size:.72em;color:#ffd447;opacity:.9;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.event-banner{animation:none}h2.question.flip{transition:none}}
 
-/* ---------- Phone polish ---------- */
-/* Room for the reaction dock so it never covers buttons. */
-@media(max-width:760px){body.has-react-bar>main{padding-bottom:calc(4.6rem + env(safe-area-inset-bottom))!important}}
 
-/* The chosen answer stands out while waiting; the others step back. */
-body[data-phase=question] .grid.answers .choice.picked{border-color:#ffd447;background:linear-gradient(#6a4f12,#3d2b0a);box-shadow:0 0 0 3px #ffd447,0 0 18px rgba(255,212,71,.55)}
-body[data-phase=question] .grid.answers .choice.picked strong{background:#ffd447;color:#2b1a00}
-body[data-phase=question] .grid.answers.player:has(.picked) .choice:not(.picked){opacity:.45;filter:saturate(.6)}
-
-@media(max-width:540px){
- /* Header: small logo, icon buttons, nothing wraps. */
- body>header{grid-template-columns:auto 1fr!important;align-items:center;gap:.5rem!important;padding:max(.45rem,env(safe-area-inset-top)) 0 .35rem!important;min-height:0!important}
- body>header .brand{height:2.7rem!important}
- body>header .brand img{height:100%;width:auto}
- header nav{flex-wrap:nowrap!important;gap:.3rem!important}
- header nav button{min-height:42px!important;min-width:42px;padding:.2rem .55rem!important;font-size:14px!important;border-radius:9px!important}
- #sound .label{display:none}
- #sound,#viewmode{font-size:18px!important}
-
- /* Less nested frame, more room for content. */
- .cabinet>.pane{margin:6px!important;padding-inline:12px!important}
-
- /* Home: centred, big thumb-sized buttons. */
- .quick-home{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;text-align:center!important;padding:1rem .25rem!important}
- .quick-home .eyebrow{margin-bottom:.6rem}
- .quick-home h1{text-align:center;margin-bottom:1.6rem!important}
- .quick-home .start-actions{display:grid!important;grid-template-columns:1fr!important;gap:.8rem!important;width:100%}
- .quick-home .start-tile{justify-items:stretch;text-align:center}
- .quick-home .start-tile button{width:100%!important;min-height:3.7rem!important;font-size:1.05rem!important;text-align:center!important;justify-content:center}
- .quick-home .start-tile button#solo-mix{min-height:2.6rem!important;font-size:.95rem!important}
-
- /* Forms start at the top, fields and buttons full width. */
- .entry-panel{margin-top:0!important;align-self:stretch}
- .cabinet>.pane:has(.entry-panel){justify-content:flex-start!important}
- .entry-panel :is(input,select,button[type=submit]){width:100%;min-height:3.2rem;font-size:16px}
-
- /* Lobby: full-width buttons, view choice as two equal halves. */
- .view-choice .row{display:grid!important;grid-template-columns:1fr 1fr;gap:.5rem}
- .view-choice .row button{width:100%;min-height:3.2rem;padding-inline:.4rem;font-size:.92rem}
- .view-choice button[aria-pressed=true]{box-shadow:0 0 0 3px #ffd447}
-
- /* Round: actions as a full-width stack, primary first. */
- .round-actions{display:grid!important;grid-template-columns:1fr 1fr;gap:.5rem}
- .round-actions>button{width:100%;min-height:3.1rem;margin:0}
- .round-actions>button:not(.secondary){grid-column:1/-1;order:-1;min-height:3.5rem}
- .round-actions>button:only-child{grid-column:1/-1}
-
- /* Answers: comfortable, readable, no tiny letters. */
- .grid.answers .choice{min-height:clamp(3.9rem,9.5vh,5.6rem)!important;padding:.65rem .8rem!important;font-size:1.06rem!important}
- .grid.answers .choice strong{min-width:1.9rem;min-height:1.9rem}
- h2.question{font-size:clamp(1.15rem,5.4vw,1.5rem)!important;line-height:1.3}
-
- /* Reaction bar becomes a slim dock along the bottom edge. */
- .react-bar{left:0;right:0;width:auto;max-width:none;transform:none;bottom:0;justify-content:space-around;border-width:3px 0 0;border-radius:0;padding:.35rem .5rem calc(.35rem + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.5)}
- .react-bar button{width:3.1rem;height:3.1rem}
-}
+/* ---------- Auswertung der Minispiel-Runde ---------- */
 
 /* Standings race after each reveal. Sits below the reaction bar, so players can
    keep throwing tomatoes at it. */
@@ -303,8 +215,9 @@ body.mini-on .react-bar{display:none}
 .mini-result{list-style:none;margin:.6rem 0;padding:0;display:grid;gap:.4rem}
 .mini-result.many{gap:.3rem}
 @media(min-width:761px){.mini-result.many{grid-template-columns:1fr 1fr}}
-.mini-result li{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.45rem .7rem;background:#2d244b;border:2px solid #66508a;border-radius:8px}
-.mini-result li.top{border-color:#ffd447;background:#4a3a1c}
+.mini-result li{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.3em .7em;background:#150c33;box-shadow:inset 0 0 0 var(--px) #35287a,0 var(--px) 0 var(--ink)}
+.mini-result li.top{background:#3a2a0c;box-shadow:inset 0 0 0 var(--px) var(--gold),0 var(--px) 0 var(--ink)}
 .mini-result .who{display:inline-grid;text-align:left}.mini-result small{color:#e0d6ed}
 .mini-result strong{color:#5fe08f;font-size:1.3em}
 @media(prefers-reduced-motion:no-preference){.mini-result li{animation:callout-row .35s calc(var(--i)*110ms) ease-out backwards}@keyframes callout-row{from{opacity:0;transform:translateX(-18px)}}}
+

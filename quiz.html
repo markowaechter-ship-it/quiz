@@ -34,6 +34,7 @@ body[data-view="controller"] header,body[data-view="controller"] main{width:min(
 <script src="/arcade/pixel-audio.js"></script>
 <script src="/arcade/sprites.js"></script>
 <script src="/arcade/show.js"></script>
+<script src="/arcade/race.js"></script>
 <script>
 const app=document.querySelector('#app'), notice=document.querySelector('#status'), page=document.querySelector('main'), params=new URLSearchParams(location.search);
 const leadKey=new URLSearchParams(location.hash.slice(1)).get('leitung')||'';if(leadKey)history.replaceState(null,'',location.pathname+location.search);
@@ -227,7 +228,7 @@ function pixelHost(text,mood='talking'){return text?'<div class="pixel-host '+mo
 const shapes=['▲','●','■','◆'];
 const modeIntro={'Klassiker':['🧠','','brain'],'Schätzduell':['📏','Wer am nächsten liegt, gewinnt.','ruler'],'Denkfalle':['🪤','Vorsicht: Die naheliegende Antwort ist oft falsch.','trap'],'Was tippt die Runde?':['👥','Tippe, was die meisten tippen.','crowd'],'Doppelt-Finale':['🔥','','fire'],'Solo-Leiter':['🪜','Falsch heisst: Lauf vorbei. Stufe 3 und 5 sind sicher.','ladder'],'Stechen':['⚔️','Wer am nächsten liegt, gewinnt.','duel'],'Bluff':['🃏','Erfinde eine Antwort. Punkte für jeden, der reinfällt.','qmarch']};
 const tieAhead=s=>!s.solo&&!s.ladder&&s.participants.length>1&&s.participants[0].score===s.participants[1].score;
-let lastIntro='',lastEnd='',lastTick=0;
+let raceBase=null, lastIntro='',lastEnd='',lastTick=0;
 function showIntro(s){
  const show=window.PixelShow;if(!show||s.phase!=='question')return;
  const id=[s.code,s.game,s.i,s.retry?.active?'retry':''].join(':');if(lastIntro===id)return;lastIntro=id;
@@ -257,7 +258,7 @@ function side(s){
  const show=s?.phase==='question'||s?.phase==='result';
  sidebar.hidden=!show;
  const before=window.PixelShow?.rows(sidebar);
- sidebar.innerHTML=show?'<section class="arcade-card"><h2>Zwischenstand</h2>'+scores(s.participants)+'</section>':'';
+ sidebar.innerHTML=show?'<section class="arcade-card"><h2>Zwischenstand</h2>'+scores(scoresHeld(s)?raceBase.players:s.participants)+'</section>':'';
  window.PixelShow?.settle(sidebar,before);
 }
 function audioButton(){
@@ -269,6 +270,26 @@ function revealPersonal(s){
  const q=s.question;
  if(q.tiebreak)return q.tiebreak.winner===s.me;
  return q.type==='crowd'?q.winners?.includes(s.selected):s.selected===(q.type==='estimate'?q.value:q.correct);
+}
+// Scores at the start of a round, so the race shows everything the round changed.
+function noteRaceBase(s){
+ if(s.phase!=='question'){if(s.phase!=='result'){raceBase=null;window.PixelRace?.stop();}return;}
+ window.PixelRace?.stop();
+ const id=[s.code,s.game,s.i].join(':');
+ if(raceBase?.id!==id&&!s.retry?.active)raceBase={id,players:s.participants};
+}
+// The standings race runs on the big screen, and on phones that show the whole game.
+const canRace=s=>!!window.PixelRace&&!!window.setTimeout&&s.phase==='result'&&!s.solo&&!s.ladder&&!s.question.tiebreak&&s.participants.length>1&&raceBase?.id===[s.code,s.game,s.i].join(':');
+// The sidebar keeps the old scores until the race has told the story.
+const scoresHeld=s=>canRace(s)&&raceBase.seen!==true&&Date.now()+s.offset-(s.revealedAt??0)<(raceBase.running?1e9:4300);
+function endRace(){if(raceBase)raceBase.seen=true;if(state?.phase==='result'&&document.body?.dataset?.view==='screen')side(state);}
+function planRace(s,player,id,wait){
+ const race=window.PixelRace;
+ if(!canRace(s)||(player&&viewMode()==='remote'))return false;
+ raceBase.running=true;
+ const before=raceBase.players, slipped=(s.banana?.current||[]).filter(j=>j.hit!==undefined).map(j=>j.hit?j.to:j.from);
+ window.setTimeout(()=>{if(lastPresentation!==id||state?.phase!=='result'||state.revealedAt!==s.revealedAt)return;if(!race.start({id,before,after:state.participants,slipped},endRace))endRace();},wait);
+ return true;
 }
 function present(s,player,screen,before){
  const elapsed=s.offset+Date.now()-(s.revealedAt??0);
@@ -300,7 +321,8 @@ function present(s,player,screen,before){
    if(s.banana?.current?.some(j=>j.hit!==undefined))sprites?.overlay('banana',{scale:screen?6:4});
    const kept=s.pact?.current?.find(x=>x.result);if(kept)sprites?.overlay('pact',{success:kept.result==='both',scale:screen?6:4});
   }
-  const passes=prior?overtakes(prior,s.participants):[];
+  const racing=planRace(s,player,id,q.type==='estimate'?3000:2600);
+  const passes=prior&&!racing?overtakes(prior,s.participants):[];
   if(passes.length){
    const lead=s.participants[0]?.name, newLead=prior[0]?.name!==lead&&passes.some(([a])=>a===lead);
    let line='';
@@ -602,7 +624,7 @@ function tick(){
  $('clockfill').style.transform='scaleX('+Math.min(1,remaining/Math.max(1,duration))+')';
  $('clockbar').classList.toggle('urgent',remaining<=5000);
 }
-function receive(s){const before=state;if(before?.phase==='question')lastQuestion=before;else if(s.phase==='question'&&before?.phase==='result')window.PixelAudio?.stop();s.offset=s.now-Date.now();state=s;connectionRestored();saveTicket(s);draw(s,before);tick();updateReactBar(s);showReactions(s.reactions||[])}
+function receive(s){const before=state;if(before?.phase==='question')lastQuestion=before;else if(s.phase==='question'&&before?.phase==='result')window.PixelAudio?.stop();s.offset=s.now-Date.now();state=s;noteRaceBase(s);connectionRestored();saveTicket(s);draw(s,before);tick();updateReactBar(s);showReactions(s.reactions||[])}
 function lostRoom(e){
  const expiredCode=code, previousRole=role;
  forgetTicket(code,key);reset();

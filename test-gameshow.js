@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),{spawn}=require('node:child_process');
 const port=18789, game=spawn(process.execPath,[__dirname+'/server.js'],{
- env:{...process.env,PORT:String(port),SPIELSTAND:'aus',PUBLIC_ORIGIN:'',HOST_PASSWORD:''},
+ env:{...process.env,PORT:String(port),SPIELSTAND:'aus',MINISPIEL:'aus',PUBLIC_ORIGIN:'',HOST_PASSWORD:''},
  stdio:['ignore','pipe','inherit'],
 });
 const ready=new Promise((resolve,reject)=>{game.stdout.once('data',resolve);game.once('exit',c=>reject(Error('Server exited '+c)))});

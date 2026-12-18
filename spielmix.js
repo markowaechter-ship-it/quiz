@@ -1,9 +1,9 @@
 'use strict';
 const {randomInt}=require('node:crypto');
-const verlauf=require('./verlauf'),show=require('./gameshow'),pact=require('./pakt'),retry=require('./zweite-chance'),ladder=require('./ladder'),stechen=require('./stechen'),spass=require('./spass'),bluff=require('./bluff'),ereignisse=require('./ereignisse');
+const verlauf=require('./verlauf'),show=require('./gameshow'),pact=require('./pakt'),retry=require('./zweite-chance'),ladder=require('./ladder'),stechen=require('./stechen'),spass=require('./spass'),bluff=require('./bluff'),ereignisse=require('./ereignisse'),minispiel=require('./minispiel');
 // Estimate questions: shared bank (also used for the tiebreak).
 const rounds=require('./schaetzfragen.json');
-const modes={classic:'Klassiker',estimate:'Schätzduell',weird:'Denkfalle',crowd:'Was tippt die Runde?',bluff:'Bluff'};
+const modes={classic:'Klassiker',estimate:'Schätzduell',weird:'Denkfalle',crowd:'Was tippt die Runde?',bluff:'Bluff',mini:'Minispiel'};
 function pick(demo,avoid=new Set()){
  const classics=verlauf.take(demo,4,avoid), estimates=verlauf.take(rounds,4,avoid);
  return estimates.flatMap((round,i)=>[classics[i],round]);
@@ -45,6 +45,7 @@ function close(r){
  r.phase='result';r.revealedAt=Date.now();
  if(r.ladder){ladder.close(r,q);return;}
  if(q.tiebreak){stechen.close(r,q);return;}
+ if(minispiel.isMini(q)){minispiel.close(r,add);return;}
  if(bluff.isBluff(q)){
   bluff.close(r,q,add);
   const shown={...q,options:r.bluff.options,correct:r.bluff.correct};
@@ -69,6 +70,9 @@ function question(r,p){
  const q=r.questions[r.i];if(!q||r.phase==='end')return null;
  const closed=r.phase==='result',type=q.type||'classic';
  const out={type,mode:r.ladder?'Solo-Leiter':q.tiebreak?'Stechen':q.finale?'Doppelt-Finale':modes[type],category:q.category,text:q.text,points:r.ladder?ladder.steps[r.i]:q.tiebreak?1:retry.points(r)??(q.finale||q.event==='doppelt'?200:100),event:ereignisse.snapshot(q)};
+ const played=r.questions.filter(x=>!minispiel.isMini(x)&&!x.tiebreak);
+ if(played.length<r.questions.length&&played.includes(q)){out.nr=played.indexOf(q)+1;out.of=played.length;}
+ if(minispiel.isMini(q)){out.mini=minispiel.snapshot(r,p,closed);if(closed)out.comment=minispiel.comment(r);return out;}
  const answers=[...r.answers.values()];
  const counts=q.options?tally(q,answers):[], winners=type==='crowd'?leaders(counts):[];
  if(q.showBeat&&!r.retry){out.cue=q.showBeat;}
@@ -88,6 +92,7 @@ function submit(r,p,b,error){
  if(retry.isRepeat(r,p,n))error(409,'Wähle einen anderen Tipp für die zweite Chance.');
  if(!stechen.mayAnswer(r,p))error(409,'Beim Stechen spielen nur die Punktgleichen.');
  if(r.answers.has(p.id))error(409,'Deine Eingabe ist schon gespeichert.');
+ if(minispiel.isMini(q))error(409,'Im Minispiel gibt es keine Antworten.');
  if(bluff.isBluff(q)){r.answers.set(p.id,bluff.stage(r)==='write'?bluff.submitWrite(r,p,n,error):bluff.submitVote(r,p,n,error));spass.recordAnswer(r,p);return;}
  if(q.type==='estimate'?typeof n!=='number'||!Number.isFinite(n)||Math.abs(n)>1e12:!Number.isInteger(n)||n<0||n>3)error(400,'Antwort ungültig.');
  r.answers.set(p.id,n);

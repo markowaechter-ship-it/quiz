@@ -1,6 +1,6 @@
 'use strict';
 const {randomInt}=require('node:crypto');
-const verlauf=require('./verlauf'), bluff=require('./bluff'), ereignisse=require('./ereignisse');
+const verlauf=require('./verlauf'), bluff=require('./bluff'), ereignisse=require('./ereignisse'), minispiel=require('./minispiel');
 const weird=[
  ['Majas Vater hat vier Kinder: Nord, Ost, Süd und …?',['West','Maja','Kompass','GPS'],1,'West war so nah dran. Geografisch jedenfalls.'],
  ['Du überholst im Rennen die Person auf Platz zwei. Auf welchem Platz bist du jetzt?',['Eins','Zwei','Drei','Auf Bewährung'],1,'Platz eins fährt immer noch vor dir. Sogar mit einem Vorsprung an Selbstvertrauen.'],
@@ -49,7 +49,7 @@ const take=(pool,count,avoid)=>verlauf.take(pool,count,avoid);
 const opener=[
  'Guten Abend. Bitte prüft, ob euer Halbwissen korrekt angeschnallt ist.',
  'Willkommen! Die Fragen sind vorbereitet. Bei den Antworten bin ich gespannt.',
- 'Acht Runden. Ruhm ist möglich, Ausreden sind erlaubt.',
+ 'Ruhm ist möglich, Ausreden sind erlaubt.',
  'Hier darf geraten werden. Hauptsache, es sieht nach Bildung aus.',
 ];
 const allRight=['Alle richtig. Gut, dann streiche ich «Schwarmverwirrung» aus dem Protokoll.','Das war verdächtig souverän.','Ich hatte einen frechen Kommentar vorbereitet. Ihr habt ihn ruiniert.'];
@@ -60,7 +60,8 @@ function pick(classics, estimates, solo, previous=[]){
  const [a,b,c,d]=take(classics,4,avoid), [e,f]=take(estimates,2,avoid);
  const [w,x]=take(weird,2,avoid);
  const [vote]=take(crowd,1,avoid), [fib]=take(bluff.bank,1,avoid);
- return ereignisse.assign([a,e,w,b,solo?x:vote,solo?f:fib,c,{...d,finale:true}]).map((q,i)=>({...q,showBeat:i===0?opener[randomInt(opener.length)]:q.event?ereignisse.events[q.event].icon+' '+ereignisse.events[q.event].title+'! '+ereignisse.events[q.event].text:q.finale?'Finale! Für die richtige Antwort gibt es doppelte Punkte.':q.type==='bluff'?'Bluff-Runde! Erfinde eine Antwort, auf die die anderen reinfallen.':q.type==='crowd'?'Nicht schlau sein. An die anderen denken: Was wählen die wohl?':q.type==='weird'?'Achtung, Denkfalle. Ein bisschen Misstrauen ist jetzt gesund.':q.type==='estimate'?'Eine gute Schätzung klingt selbstbewusst. Eine schlechte meistens auch.':'',voice:randomInt(3)}));
+ const questions=ereignisse.assign([a,e,w,b,solo?x:vote,solo?f:fib,c,{...d,finale:true}]).map((q,i)=>({...q,showBeat:i===0?opener[randomInt(opener.length)]:q.event?ereignisse.events[q.event].icon+' '+ereignisse.events[q.event].title+'! '+ereignisse.events[q.event].text:q.finale?'Finale! Für die richtige Antwort gibt es doppelte Punkte.':q.type==='bluff'?'Bluff-Runde! Erfinde eine Antwort, auf die die anderen reinfallen.':q.type==='crowd'?'Nicht schlau sein. An die anderen denken: Was wählen die wohl?':q.type==='weird'?'Achtung, Denkfalle. Ein bisschen Misstrauen ist jetzt gesund.':q.type==='estimate'?'Eine gute Schätzung klingt selbstbewusst. Eine schlechte meistens auch.':'',voice:randomInt(3)}));
+ return solo?questions:minispiel.insert(questions,list=>take(list,1,avoid)[0]);
 }
 function commentary(q,answers,counts,leaders){
  if(q.type==='crowd')return !answers.length?'Ein klares Votum für Enthaltung.':leaders.length>1?'Unentschieden! Alle meistgewählten Antworten zählen.':'Die Runde hat entschieden. Ob die Menschheit bereit dafür ist, klären wir später.';

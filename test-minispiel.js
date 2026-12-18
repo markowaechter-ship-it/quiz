@@ -1,0 +1,99 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const mini=require('./minispiel'),show=require('./gameshow'),mix=require('./spielmix');
+const error=(status,message)=>{throw Object.assign(new Error(message),{status});};
+
+// ---- Place in the show ----
+const classics=[...require('./fragen.json'),...require('./fragenpool.json')],estimates=require('./schaetzfragen.json');
+delete process.env.MINISPIEL;
+const seen=new Set();
+for(let n=0;n<60;n++){
+ const round=show.pick(classics,estimates,false);
+ assert.equal(round.length,9);assert.equal(round[7].type,'mini');assert.equal(round[8].finale,true);
+ assert.equal(round.filter(q=>q.type==='mini').length,1);seen.add(round[7].mini);
+}
+assert.deepEqual([...seen].sort(),Object.keys(mini.games).sort(),'every game turns up');
+assert.equal(show.pick(classics,estimates,true).some(q=>q.type==='mini'),false,'solo has no mini game');
+process.env.MINISPIEL='aus';assert.equal(show.pick(classics,estimates,false).length,8);
+process.env.MINISPIEL='turm';assert.equal(show.pick(classics,estimates,false)[7].mini,'turm');
+delete process.env.MINISPIEL;
+
+// ---- Plans ----
+for(let n=0;n<200;n++){
+ const looks=mini.makePlan('schaut',30000).looks;
+ assert.ok(looks.length>=4);assert.ok(!looks[0].fake);
+ looks.forEach((l,i)=>{assert.ok(l.see-l.at>=450,'time to react');assert.ok(l.until<=30000);assert.ok(l.until>l.see);if(i)assert.ok(l.at-looks[i-1].until>=1500,'time to sneak');});
+ const pops=mini.makePlan('tomaten',30000).pops;
+ assert.ok(pops.length>25);
+ for(let h=0;h<6;h++){const own=pops.filter(p=>p.hole===h);own.forEach((p,i)=>{assert.ok(p.until>p.at+400&&p.until<30000);if(i)assert.ok(p.at>own[i-1].until,'one thing per window');});}
+ const m=mini.makePlan('museum',45000);
+ assert.equal(new Set(m.items.map(x=>x.slot)).size,10);assert.equal(m.finds.length,mini.FINDS);
+ assert.ok(m.finds.every(f=>m.items.some(x=>x.thing===f.thing)&&f.clue));
+}
+
+// ---- Rooms ----
+const room=(id,names=['Ada','Ben','Cleo'])=>({phase:'question',i:0,game:1,show:true,questions:[mini.bank.find(q=>q.mini===id)],answers:new Map(),bananas:new Map(),players:new Map(names.map((name,i)=>['p'+i,{id:'p'+i,name,avatar:'a'+i,score:0}]))});
+const send=(r,i,b,now)=>mini.act(r,r.players.get('p'+i),{i:r.i,game:r.game,...b},error,now);
+const scores=r=>[...r.players.values()].map(p=>p.score);
+
+{ // Sneaking: reports are clamped, "done" is final, everyone gets at most 100.
+ const r=room('schaut');mini.begin(r,1000);const t=r.startsAt+10;
+ assert.throws(()=>send(r,0,{v:5},r.startsAt-1),/Gleich/);
+ assert.throws(()=>send(r,0,{v:'x'},t),/Ungültig/);
+ assert.throws(()=>mini.act(r,r.players.get('p0'),{i:1,game:1,v:1},error,t),/vorbei/);
+ send(r,0,{v:9999,n:2,done:true},t);send(r,0,{v:1},t);send(r,1,{v:50,n:'<b>',x:-4},t);
+ assert.equal(r.answers.size,1);
+ mix.close(r);assert.deepEqual(scores(r),[100,40,0]);
+ const q=mix.question(r,r.players.get('p0'));
+ assert.equal(q.mini.result[0].label,'Am Ziel, 2-mal erwischt');assert.ok(q.comment);
+ assert.equal(q.mini.result[1].label,'50 % geschafft');
+ assert.ok(!JSON.stringify(q).includes('"p0"'),'no player ids leave the server');
+}
+for(const [id,a,b,want] of [['turm',8,4,[100,50,0]],['tomaten',12,3,[100,25,0]],['museum',5,2,[100,40,0]]]){
+ const r=room(id);mini.begin(r);send(r,0,{v:a},r.startsAt+1);send(r,1,{v:b},r.startsAt+1);mix.close(r);assert.deepEqual(scores(r),want,id);
+}
+{const r=room('turm');mini.begin(r);mix.close(r);assert.deepEqual(scores(r),[0,0,0]);assert.match(mix.question(r).comment,/Schwerkraft/);}
+
+{ // Bomb: only the holder throws, not straight back, explosions move it on.
+ const r=room('bombe');mini.begin(r,1000);const m=r.mini,s=r.startsAt;
+ const idx=id=>Number(id[1]),name=id=>r.players.get(id).name;
+ const first=m.holder,others=[...r.players.keys()].filter(x=>x!==first);
+ send(r,idx(others[0]),{to:name(others[1])},s+600);assert.equal(m.holder,first);
+ send(r,idx(first),{to:name(others[0])},s+100);assert.equal(m.holder,first,'too early');
+ send(r,idx(first),{to:name(others[0])},s+600);assert.equal(m.holder,others[0]);
+ send(r,idx(others[0]),{to:name(first)},s+1300);assert.equal(m.holder,others[0],'not straight back');
+ send(r,idx(others[0]),{to:name(others[1])},s+1300);assert.equal(m.holder,others[1]);
+ const snap=JSON.stringify(mix.question(r,r.players.get('p0')));assert.ok(!snap.includes('boomAt')&&!snap.includes(String(m.boomAt)),'the fuse stays secret');
+ const at=m.boomAt;mini.tick(r,at-1);assert.equal(m.booms.length,0);
+ mini.tick(r,at);assert.deepEqual(m.booms,[{id:others[1],at}]);assert.notEqual(m.holder,others[1]);
+ mini.tick(r,r.startsAt+10*60000);assert.ok(m.booms.length>=3&&m.booms.length<=6);
+ assert.ok(m.booms.every(b=>b.at<=s+mini.games.bombe.ms));
+ const saved=JSON.parse(JSON.stringify(m.booms));r.deadline=Date.now();mix.close(r);
+ const hits=id=>saved.filter(b=>b.id===id).length;
+ assert.deepEqual(scores(r),[...r.players.keys()].map(id=>Math.max(0,100-40*hits(id))));
+}
+{const r=room('bombe',['Ada','Ben']);mini.begin(r,1000);const a=r.mini.holder,b=a==='p0'?'p1':'p0',nm=id=>r.players.get(id).name;
+ send(r,Number(a[1]),{to:nm(b)},r.startsAt+500);send(r,Number(b[1]),{to:nm(a)},r.startsAt+1000);assert.equal(r.mini.holder,a,'two players may throw back');}
+
+// ---- The phone's own rules ----
+const box={window:{},document:undefined,Math,Map,Set};vm.runInNewContext(fs.readFileSync(__dirname+'/arcade/minispiel.js','utf8'),box);
+const P=box.window.PixelMini;
+for(const thing of Object.keys(mini.things))assert.ok(P.things.includes(thing)&&P.drawn(thing),thing+' has a picture');
+const looks=[{at:1000,see:1500,until:3000,fake:false},{at:5000,see:5400,until:5650,fake:true}];
+assert.equal(P.watching(looks,500),0);assert.ok(P.watching(looks,1250)<1);assert.equal(P.watching(looks,2000),2);assert.equal(P.watching(looks,5600),.5);assert.equal(P.watching(looks,3000),0);
+const run=hold=>{const me={v:0,n:0,done:false,seen:0,stun:0};for(let t=0;t<30000;t+=16)P.sneak(me,plan,t,16,hold(t));return me;};
+let plan=looks;
+const blind=run(()=>true);assert.ok(blind.n>=1);
+for(let n=0;n<100;n++){
+ plan=mini.makePlan('schaut',30000).looks;
+ // Stops 300 ms after Pixel starts to turn, goes again 300 ms after it looks away.
+ const careful=run(t=>!plan.some(l=>t>=l.at+300&&t<l.until+300));
+ assert.equal(careful.n,0,'careful players are never caught');assert.equal(careful.done,true,'and reach the cup');
+ assert.ok(run(()=>true).n>=1,'running blindly gets caught');
+}
+const tower=[];assert.equal(P.drop(tower,3),'ok');assert.equal(P.drop(tower,4),'perfect');assert.equal(tower[1],3);assert.equal(P.drop(tower,10),'ok');assert.equal(P.drop(tower,25),'miss');assert.equal(tower.length,2);
+assert.equal(P.popAt([{hole:2,at:100,until:200}],150,2),0);assert.equal(P.popAt([{hole:2,at:100,until:200}],150,1),-1);
+
+// ---- Survives a restart ----
+{const r=room('bombe');mini.begin(r);const copy=structuredClone(r);assert.deepEqual(copy.mini,r.mini);}
+console.log('Minispiel: Pläne, Regeln, Punkte und Handy-Logik sind in Ordnung.');

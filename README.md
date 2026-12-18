@@ -71,6 +71,18 @@ npm test prüft unter anderem QR-Bild, Solo-Partie, zehn Teilnehmende, Controlle
 - **Zufallsereignisse:** Frage 4 hat immer ein Ereignis, Frage 7 manchmal: 🌪️ Wirbelsturm (die Antworten tauschen alle drei Sekunden die Plätze), 🌫️ Nebel (die Antworten werden erst langsam scharf), 🙃 Kopfstand (die Frage steht auf dem Kopf) oder 💸 Doppelt oder nichts (richtig 200 Punkte, falsch minus 50, keine zweite Chance).
 - **Spitznamen:** Ab Frage 3 gibt Pixel allen einen Spitznamen, der sich im Spiel ändert, etwa «Professor», «Blitz», «Pechvogel» oder «Herdentier». Er steht im Zwischenstand neben dem Namen.
 
+### Minispiel vor dem Finale
+
+In jeder Show mit mehreren Leuten kommt nach Frage 7 ein Minispiel, zufällig eines von fünf. Es dauert 30 bis 45 Sekunden und gibt höchstens 100 Punkte, so viel wie eine Frage.
+
+- **🔦 Pixel schaut!** Finger halten zum Schleichen, loslassen zum Stillstehen. Wer sich bewegt, wenn Pixel schaut, fliegt zurück.
+- **🏗️ Avatar-Turm** Mitspieler vom Kran fallen lassen und stapeln.
+- **🍅 Tomatenschlacht** Pixel treffen, die Katze verschonen.
+- **🕯️ Nachts im Museum** Mit der Taschenlampe Gegenstände nach Hinweisen suchen.
+- **💣 Heisse Bombe** Weiterwerfen, bevor sie hochgeht. Wer sie hat, entscheidet der Server.
+
+Regeln und Punkte stehen in `minispiel.js`, die Darstellung in `arcade/minispiel.js`. Die Kulissen (`arcade/mini-*.png`) sind mit [pixelcore](https://github.com/xikhar/pixelcore) vorbeleuchtet. `MINISPIEL=aus` schaltet die Runde ab, `MINISPIEL=turm` (oder `schaut`, `tomaten`, `museum`, `bombe`) wählt immer dasselbe Spiel.
+
 ### Zuverlässigkeit
 
 - **Sofort da, auch wenn der Server schläft:** Der Browser behält eine Kopie der Seite. Schläft der Server (zum Beispiel im Gratis-Tarif von Render nach 15 Minuten), öffnet sich die Seite trotzdem sofort und Pixel zeigt «Pixel wacht auf …», bis der Server antwortet. Spieldaten werden nie zwischengespeichert.

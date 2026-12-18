@@ -35,6 +35,7 @@ body[data-view="controller"] header,body[data-view="controller"] main{width:min(
 <script src="/arcade/sprites.js"></script>
 <script src="/arcade/show.js"></script>
 <script src="/arcade/race.js"></script>
+<script src="/arcade/minispiel.js"></script>
 <script>
 const app=document.querySelector('#app'), notice=document.querySelector('#status'), page=document.querySelector('main'), params=new URLSearchParams(location.search);
 const leadKey=new URLSearchParams(location.hash.slice(1)).get('leitung')||'';if(leadKey)history.replaceState(null,'',location.pathname+location.search);
@@ -166,7 +167,7 @@ function skin(view,phase=''){
 }
 function home(pref=''){
  skin('home'); app.classList.remove('result-round');
- app.innerHTML='<div class="hero quick-home"><p class="eyebrow">1–10 Personen · 8 Runden</p><h1>Pixel-Quiz <span>Arcade</span></h1><div class="start-actions"><div class="start-tile">'+button('online','🎮 Neues Spiel')+'</div><div class="start-tile">'+button('join','🔑 Mitspielen',true)+'</div><div class="start-tile">'+button('solo','🕹️ Solo spielen',true)+button('solo-mix','Solo-Mix',true)+'</div></div></div>';
+ app.innerHTML='<div class="hero quick-home"><p class="eyebrow">1–10 Personen · 8 Fragen + Minispiel</p><h1>Pixel-Quiz <span>Arcade</span></h1><div class="start-actions"><div class="start-tile">'+button('online','🎮 Neues Spiel')+'</div><div class="start-tile">'+button('join','🔑 Mitspielen',true)+'</div><div class="start-tile">'+button('solo','🕹️ Solo spielen',true)+button('solo-mix','Solo-Mix',true)+'</div></div></div>';
  const last=resumeTicket();if(last){app.innerHTML+=button('resume-recent','Letzte Runde fortsetzen',true);wire('resume-recent',()=>start('player',last.code,last.key));}
  side();fitPage();
  wire('solo',()=>openGame({solo:true,ladder:true},$('solo')));wire('solo-mix',()=>openGame({solo:true},$('solo-mix')));wire('online',setup);wire('join',()=>join(pref));
@@ -230,13 +231,13 @@ const modeIntro={'Klassiker':['🧠','','brain'],'Schätzduell':['📏','Wer am 
 const tieAhead=s=>!s.solo&&!s.ladder&&s.participants.length>1&&s.participants[0].score===s.participants[1].score;
 let raceBase=null, lastIntro='',lastEnd='',lastTick=0;
 function showIntro(s){
- const show=window.PixelShow;if(!show||s.phase!=='question')return;
+ const show=window.PixelShow;if(!show||s.phase!=='question'||s.question?.mini)return;
  const id=[s.code,s.game,s.i,s.retry?.active?'retry':''].join(':');if(lastIntro===id)return;lastIntro=id;
  if(s.retry?.active){show.intro({icon:'🔁',scene:'clock',title:'Zweite Chance!',kicker:'5 Sekunden · +50 Punkte',ms:1500});window.PixelAudio?.sfx?.('whoosh');return;}
  if(Date.now()+s.offset>s.startsAt-1200)return;
  const q=s.question,[icon,rule,scene]=modeIntro[q.mode]||['❓','',''];
  if(s.ladder){const saved=s.ladder.saves.includes(s.i);show.intro({key:'Solo-Leiter',icon:saved?'🔒':icon,scene:saved?'':scene,kicker:'Stufe '+(s.i+1)+' von '+s.total,title:fmt.format(s.ladder.steps[s.i])+' Punkte',rule});}
- else show.intro({key:q.mode,icon,scene,kicker:q.tiebreak?'Gleichstand! '+q.tiebreak.players.join(' vs '):q.mode==='Doppelt-Finale'?'Finale · doppelte Punkte':'Frage '+(s.i+1)+' von '+s.total,title:q.mode,rule});
+ else show.intro({key:q.mode,icon,scene,kicker:q.tiebreak?'Gleichstand! '+q.tiebreak.players.join(' vs '):q.mode==='Doppelt-Finale'?'Finale · doppelte Punkte':'Frage '+(q.nr||s.i+1)+' von '+(q.of||s.total),title:q.mode,rule});
  window.PixelAudio?.sfx?.('whoosh');
 }
 function overtakes(prev,now){
@@ -251,7 +252,7 @@ function soundtrack(){
  const now=Date.now()+(s.offset||0),left=s.deadline-now;
  audio.music(s.phase==='lobby'?'lobby':s.phase==='question'&&now>=s.startsAt?(left<=5000?'urgent':'question'):null);
  const second=Math.ceil(left/1000);
- if(s.phase==='question'&&now>=s.startsAt&&second<=5&&second>0&&second!==lastTick){lastTick=second;audio.sfx?.('tick');}
+ if(s.phase==='question'&&now>=s.startsAt&&second<=5&&second>0&&second!==lastTick&&!s.question?.mini){lastTick=second;audio.sfx?.('tick');}
 }
 function side(s){
  const sidebar=$('arcade-sidebar');if(!sidebar)return;
@@ -266,10 +267,27 @@ function audioButton(){
  b.innerHTML=enabled?'<span aria-hidden="true">🔊</span><span class="label"> Ton an</span>':'<span aria-hidden="true">🔇</span><span class="label"> Ton aus</span>';b.setAttribute?.('aria-label',enabled?'Ton an':'Ton aus');b.setAttribute?.('aria-pressed',String(enabled));b.title=enabled?'Tippen zum Ausschalten':'Tippen zum Einschalten';
 }
 function revealPersonal(s){
+ if(s.question?.mini)return (s.question.mini.result?.find(x=>x.name===s.me)?.points||0)>=50;
  if(s.selected===undefined)return false;
  const q=s.question;
  if(q.tiebreak)return q.tiebreak.winner===s.me;
  return q.type==='crowd'?q.winners?.includes(s.selected):s.selected===(q.type==='estimate'?q.value:q.correct);
+}
+// Mini game: a full-screen layer of its own (arcade/minispiel.js). It keeps
+// running while the page below is redrawn; input goes straight to /api/mini.
+let miniTimer=null;
+function miniGame(s){
+ const on=window.PixelMini?.update({s,me:role==='screen'?null:s.me??null,now:()=>Date.now()+(state?.offset||0),send:sendMini});
+ if(on&&!miniTimer&&window.setInterval)miniTimer=window.setInterval(refresh,380);
+ else if(!on&&miniTimer){window.clearInterval(miniTimer);miniTimer=null;}
+}
+async function sendMini(body){
+ const s=state, turn=serial;if(!s?.question?.mini)return;
+ try{const next=await api('mini',{code,key,i:s.i,game:s.game,...body});if(turn===serial&&next.now>=(state?.now||0))receive(next);}catch{}
+}
+function miniResult(q){
+ const r=q.mini?.result;if(!r)return '';
+ return '<ol class="mini-result'+(r.length>5?' many':'')+'" aria-label="Ergebnis des Minispiels">'+r.map((x,i)=>'<li'+(x.points&&x.points===r[0].points?' class="top"':'')+' style="--i:'+i+'"><span class="with-avatar">'+avatarImg(x.avatar)+'<span class="who">'+esc(x.name)+'<small>'+esc(x.label)+'</small></span></span><strong>+'+x.points+'</strong></li>').join('')+'</ol>';
 }
 // Scores at the start of a round, so the race shows everything the round changed.
 function noteRaceBase(s){
@@ -312,11 +330,11 @@ function present(s,player,screen,before){
    if(win||checkpoint||s.ladder?.won)show?.confetti(win&&!checkpoint?34:70);
    if(win)show?.coins(document.querySelector?.('.result-badge'),$('live-points'),5);
   }else if(screen){
-   const anyone=q.type==='crowd'||(q.counts?.[q.correct]??0)>0||q.type==='estimate';
+   const anyone=q.mini?q.mini.result?.some(x=>x.points):q.type==='crowd'||(q.counts?.[q.correct]??0)>0||q.type==='estimate';
    if(anyone)show?.confetti(finale?80:40);
   }
   const sprites=window.PixelSprites;
-  if(player&&!win&&s.selected!==undefined&&q.type!=='crowd')sprites?.overlay('rain',{anchor:document.querySelector?.('.result-badge'),scale:4});
+  if(player&&!win&&!q.mini&&s.selected!==undefined&&q.type!=='crowd')sprites?.overlay('rain',{anchor:document.querySelector?.('.result-badge'),scale:4});
   if(player||screen){
    if(s.banana?.current?.some(j=>j.hit!==undefined))sprites?.overlay('banana',{scale:screen?6:4});
    const kept=s.pact?.current?.find(x=>x.result);if(kept)sprites?.overlay('pact',{success:kept.result==='both',scale:screen?6:4});
@@ -448,7 +466,11 @@ function ladderStage(s){
 function resultBadge(s,player){
  const q=s.question;if(s.phase!=='result')return '';
  let tone='neutral',label='Auflösung',detail='';
- if(!player){
+ if(q.mini){
+  const list=q.mini.result||[],own=player&&list.find(x=>x.name===s.me),top=list.filter(x=>x.points&&x.points===list[0].points);
+  if(own){tone=own.points>=50?'good':own.points?'neutral':'bad';label='+'+own.points+' Punkte';detail=own.label;}
+  else{label=!top.length?'Niemand holt Punkte':top.length===list.length?'Alle gleich gut':(top.length>3?top.length+' Leute gewinnen!':top.map(x=>x.name).join(' & ')+(top.length>1?' gewinnen!':' gewinnt!'));detail=top.length?top[0].label:'';}
+ }else if(!player){
   if(q.type==='crowd')detail=q.winners?.length?q.winners.map(i=>q.options[i]).join(' · '):'Keine Stimmen';
   else if(q.type==='estimate')detail=fmt.format(q.value)+' '+q.unit;
   else{detail=q.options[q.correct];label=(q.counts?.[q.correct]??0)+' von '+s.participants.length+' richtig';}
@@ -517,7 +539,7 @@ function draw(s,before){
  }else{
   const q=s.question, closed=s.phase==='result';
   const mine=player?s.participants.find(x=>x.name===s.me):null;
-  view='<div class="round-meta"><span>'+(q.tiebreak?'⚔️ '+esc(q.tiebreak.players.join(' vs ')):'Frage '+(s.i+1)+' von '+s.total)+'</span><b>'+esc(q.mode)+'</b>'+(mine?'<span class="with-avatar me-avatar'+(closed&&!settling&&s.selected!==undefined?(revealPersonal(s)?' mood-good':' mood-bad'):'')+'">'+avatarImg(mine.avatar)+'<span id="live-points">'+fmt.format(mine.score)+' Punkte</span></span>':'')+'</div><div class="round-content">'+ladderStage(s);
+  view='<div class="round-meta"><span>'+(q.tiebreak?'⚔️ '+esc(q.tiebreak.players.join(' vs ')):q.mini?'Zwischenspiel':'Frage '+(q.nr||s.i+1)+' von '+(q.of||s.total))+'</span><b>'+esc(q.mode)+'</b>'+(mine?'<span class="with-avatar me-avatar'+(closed&&!settling&&s.selected!==undefined?(revealPersonal(s)?' mood-good':' mood-bad'):'')+'">'+avatarImg(mine.avatar)+'<span id="live-points">'+fmt.format(mine.score)+' Punkte</span></span>':'')+'</div><div class="round-content">'+ladderStage(s);
   if(q.event&&!closed)view+='<p class="event-banner event-'+q.event.id+'" role="status"><span aria-hidden="true">'+q.event.icon+'</span> <b>'+esc(q.event.title)+'!</b>'+(q.cue?'':' '+esc(q.event.text))+'</p>';
   if(!remote)view+='<h2 class="question'+(q.event?.id==='kopfstand'&&!closed?' flip':'')+'">'+esc(q.text)+'</h2>';
   if(s.retry?.active)view+='<p class="trio-notice retry-callout" role="status"><strong>Zweite Chance!</strong> 5 Sek. · +50 Punkte</p>';
@@ -527,7 +549,9 @@ function draw(s,before){
    ? '<p class="readnote" role="status">'+(remote?'👀 Schau auf den Bildschirm':'Lies die Frage …')+'</p>'
    : '<div class="clockline">'+arcadeImg('watch','watch')+'<strong id="timer" role="timer" aria-label="Verbleibende Antwortzeit"></strong><div class="track" id="clockbar" aria-hidden="true"><span id="clockfill"></span></div><canvas class="fuse" data-scene="fuse" aria-hidden="true"></canvas></div>';
   else if(!settling)view+=resultBadge(s,player);
-  if(q.type==='bluff'&&q.stage==='write'){
+  if(q.mini){
+    view+=closed?miniResult(q):'<p class="readnote" role="status">'+q.mini.icon+' '+esc(q.mini.rule)+'</p>';
+  }else if(q.type==='bluff'&&q.stage==='write'){
     if(player&&!locked)view+='<form id="typed" class="bluff-form"><label>Erfinde eine Antwort, die echt klingt<input id="bluff-answer" name="answer" type="text" maxlength="60" autocomplete="off" required></label><button>Bluff abgeben</button></form>';
     else if(player&&typeof s.selected==='string')view+='<p class="readnote" role="status">🃏 Dein Bluff: «'+esc(s.selected)+'». Warte auf die anderen …</p>';
     else if(!player&&!reading)view+='<p class="readnote" role="status">🃏 Alle erfinden gerade eine falsche Antwort auf dem Handy …</p>';
@@ -554,7 +578,7 @@ function draw(s,before){
     }
     if(closed&&!settling&&q.bluffs?.length)view+=bluffReveal(q);
   }
-  if(!closed&&player)view+='<p class="status-line" role="status">'+(s.selected!==undefined?'✓ Gespeichert':'')+(s.solo?'':(s.selected!==undefined?' · ':'')+s.answered+'/'+(s.question?.tiebreak?.players.length||s.participants.length)+' haben geantwortet')+'</p>';
+  if(!closed&&player&&!q.mini)view+='<p class="status-line" role="status">'+(s.selected!==undefined?'✓ Gespeichert':'')+(s.solo?'':(s.selected!==undefined?' · ':'')+s.answered+'/'+(s.question?.tiebreak?.players.length||s.participants.length)+' haben geantwortet')+'</p>';
 
   if(closed&&!settling&&q.comment)view+=pixelHost(q.comment,player&&s.selected!==undefined?(revealPersonal(s)?'talking happy':'talking sad'):'talking');
   const canAdvance=controls&&(closed&&!settling||!s.solo&&!reading&&!closed&&!s.retry?.active&&(!s.show||s.answered===s.participants.length));
@@ -624,7 +648,7 @@ function tick(){
  $('clockfill').style.transform='scaleX('+Math.min(1,remaining/Math.max(1,duration))+')';
  $('clockbar').classList.toggle('urgent',remaining<=5000);
 }
-function receive(s){const before=state;if(before?.phase==='question')lastQuestion=before;else if(s.phase==='question'&&before?.phase==='result')window.PixelAudio?.stop();s.offset=s.now-Date.now();state=s;noteRaceBase(s);connectionRestored();saveTicket(s);draw(s,before);tick();updateReactBar(s);showReactions(s.reactions||[])}
+function receive(s){const before=state;if(before?.phase==='question')lastQuestion=before;else if(s.phase==='question'&&before?.phase==='result')window.PixelAudio?.stop();s.offset=s.now-Date.now();state=s;miniGame(s);noteRaceBase(s);connectionRestored();saveTicket(s);draw(s,before);tick();updateReactBar(s);showReactions(s.reactions||[])}
 function lostRoom(e){
  const expiredCode=code, previousRole=role;
  forgetTicket(code,key);reset();

@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),{spawn}=require('node:child_process');
-const port=18796, child=spawn(process.execPath,[__dirname+'/server.js'],{env:{...process.env,PORT:String(port),SPIELSTAND:'aus',PUBLIC_ORIGIN:'',RENDER_EXTERNAL_URL:'https://pixel-test.onrender.com'},stdio:['ignore','pipe','inherit']});
+const port=18796, child=spawn(process.execPath,[__dirname+'/server.js'],{env:{...process.env,PORT:String(port),SPIELSTAND:'aus',MINISPIEL:'aus',PUBLIC_ORIGIN:'',RENDER_EXTERNAL_URL:'https://pixel-test.onrender.com'},stdio:['ignore','pipe','inherit']});
 const ready=new Promise((yes,no)=>{child.stdout.once('data',yes);child.once('exit',c=>no(Error('Server exited '+c)));});
 const url='http://127.0.0.1:'+port;
 async function api(path,b,status=200){const r=await fetch(url+'/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(path==='join'||path==='create'&&b.remote?{avatar:require('./avatars').catalog[0].id,...b}:b)});const v=await r.json();assert.equal(r.status,status,path+': '+JSON.stringify(v));return v;}

@@ -16,7 +16,7 @@ for(let k=0;k<30;k++){
 assert.equal(ereignisse.snapshot({event:'nebel'}).icon,'🌫️');
 
 // End to end: "Doppelt oder nichts" scoring and Pixel's nicknames.
-const port=18798, game=spawn(process.execPath,[__dirname+'/server.js'],{env:{...process.env,PORT:String(port),SPIELSTAND:'aus',PUBLIC_ORIGIN:'',HOST_PASSWORD:''},stdio:['ignore','pipe','inherit']});
+const port=18798, game=spawn(process.execPath,[__dirname+'/server.js'],{env:{...process.env,PORT:String(port),SPIELSTAND:'aus',MINISPIEL:'aus',PUBLIC_ORIGIN:'',HOST_PASSWORD:''},stdio:['ignore','pipe','inherit']});
 const ready=new Promise((resolve,reject)=>{game.stdout.once('data',resolve);game.once('exit',c=>reject(Error('Server exited '+c)))});
 const avatar=require('./avatars').catalog[0].id;
 async function api(p,data,status=200){

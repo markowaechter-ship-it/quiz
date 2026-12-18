@@ -12,7 +12,7 @@ assert.deepEqual(verlauf.take(pool,2,verlauf.avoidSet([verlauf.key('B')])).map(q
 assert.equal(verlauf.take(pool,3).length,3);
 
 // Ten show games in a row: no special-round question repeats while unused ones remain.
-const seen={estimate:[],weird:[],crowd:[],classic:[],bluff:[]};
+const seen={estimate:[],weird:[],crowd:[],classic:[],bluff:[],mini:[]};
 for(let g=0;g<10;g++){
  const qs=mix.pickShow(classics,false,new Set());verlauf.mark(qs);
  for(const q of qs)seen[q.type||'classic'].push(q.text);
@@ -23,6 +23,7 @@ assert.equal(dupes(seen.estimate),0,'40 estimates cover 10 games with 2 each');
 assert.equal(dupes(seen.weird),0,'20 trick questions cover 10 games with 2 each');
 assert.equal(dupes(seen.crowd),0,'20 crowd questions cover 10 games with 1 each');
 assert.equal(dupes(seen.bluff),0,'24 bluff questions cover 10 games with 1 each');
+assert.equal(new Set(seen.mini.slice(0,5)).size,5,'five games show all five mini games');
 
 // Device history: hashes match the browser and keep those questions back.
 assert.match(verlauf.key('Wie viele Herzen hat ein Oktopus?'),/^[0-9a-z]{1,8}$/);

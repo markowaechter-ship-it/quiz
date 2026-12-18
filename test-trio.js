@@ -9,7 +9,7 @@ const fake=`
  });
  require('./server');
 `;
-const child=spawn(process.execPath,['-e',fake],{cwd:__dirname,env:{...process.env,PORT:String(port),SPIELSTAND:'aus',PUBLIC_ORIGIN:'',HOST_PASSWORD:''},stdio:['ignore','pipe','inherit']});
+const child=spawn(process.execPath,['-e',fake],{cwd:__dirname,env:{...process.env,PORT:String(port),SPIELSTAND:'aus',MINISPIEL:'aus',PUBLIC_ORIGIN:'',HOST_PASSWORD:''},stdio:['ignore','pipe','inherit']});
 const ready=new Promise((yes,no)=>{child.stdout.once('data',yes);child.once('exit',c=>no(Error('Server exit '+c)));});
 async function api(path,b,status=200){
  const r=await fetch('http://127.0.0.1:'+port+'/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(path==='join'||path==='create'&&b.remote?{avatar:require('./avatars').catalog[0].id,...b}:b)});

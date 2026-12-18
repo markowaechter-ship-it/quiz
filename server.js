@@ -1,6 +1,6 @@
 'use strict';
 const http=require('node:http'), fs=require('node:fs'), os=require('node:os'), crypto=require('node:crypto');
-const mix=require('./spielmix'),pact=require('./pakt'),keller=require('./keller'),crowdAlarm=require('./mitlaeufer'),retry=require('./zweite-chance'),ladder=require('./ladder'),stechen=require('./stechen'),bluff=require('./bluff'),verlauf=require('./verlauf'),spass=require('./spass'),qrcode=require('qrcode-generator');
+const mix=require('./spielmix'),pact=require('./pakt'),keller=require('./keller'),crowdAlarm=require('./mitlaeufer'),retry=require('./zweite-chance'),ladder=require('./ladder'),stechen=require('./stechen'),bluff=require('./bluff'),minispiel=require('./minispiel'),verlauf=require('./verlauf'),spass=require('./spass'),qrcode=require('qrcode-generator');
 const avatars=require('./avatars'), offline=require('./offline'), speicher=require('./speicher');
 const html=fs.readFileSync(__dirname+'/quiz.html','utf8').replace('/* avatar catalog */[]',()=>JSON.stringify(avatars.catalog).replace(/</g,'\\u003c')), demo=require('./fragen.json'), rooms=new Map();
 const serviceWorker=offline.worker(html);
@@ -45,6 +45,7 @@ function finishRound(r,now=Date.now()){
 }
 function advance(r){
  const now=Date.now();
+ minispiel.tick(r,now);
  if(timed(r)&&now>=r.deadline)finishRound(r,now);
 }
 function checkQuestions(q){
@@ -71,7 +72,7 @@ const server=http.createServer(async(req,res)=>{
  if(req.method==='GET'&&path==='/healthz')return send(200,{ok:true});
  if(req.method==='GET'&&path==='/sw.js')return send(200,serviceWorker,'text/javascript; charset=utf-8');
  if(req.method==='GET'&&path==='/manifest.webmanifest')return send(200,offline.manifest,'application/manifest+json; charset=utf-8');
- if(req.method==='GET'&&(path==='/arcade/pixel-audio.js'||path==='/arcade/show.js'||path==='/arcade/sprites.js'||path==='/arcade/race.js'))return send(200,fs.readFileSync(__dirname+path),'text/javascript; charset=utf-8');
+ if(req.method==='GET'&&(path==='/arcade/pixel-audio.js'||path==='/arcade/show.js'||path==='/arcade/sprites.js'||path==='/arcade/race.js'||path==='/arcade/minispiel.js'))return send(200,fs.readFileSync(__dirname+path),'text/javascript; charset=utf-8');
  if(req.method==='GET'&&path==='/api/config')return send(200,{protectedHost:Boolean(hostPassword)});
  if(req.method==='GET'&&path==='/api/demo')return send(200,demo);
  if(req.method==='GET'&&path==='/api/qr'){
@@ -146,6 +147,10 @@ const server=http.createServer(async(req,res)=>{
   if(!p)error(403,'Bitte zuerst beitreten.');
   mix.throwBanana(r,p,b,error);return send(200,summary(r,p));
  }
+ if(path==='/api/mini'){
+  if(!p)error(403,'Bitte zuerst beitreten.');
+  minispiel.act(r,p,b,error);if(timed(r)&&r.answers.size>=r.players.size)finishRound(r);return send(200,summary(r,p));
+ }
  if(path==='/api/react'){
   if(!p)error(403,'Bitte zuerst beitreten.');
   spass.react(r,p,b,error);return send(200,{ok:true,reactions:spass.reactions(r)});
@@ -159,7 +164,7 @@ const server=http.createServer(async(req,res)=>{
  if(b.action==='rematch'&&r.phase==='end'&&(r.show||r.ladder)){
   r.previousQuestions=r.questions;for(const q of r.questions)r.seen.add(verlauf.key(q.text));
   r.questions=r.ladder?ladder.pick(classics,r.previousQuestions,r.seen):mix.pickShow(classics,r.solo||r.players.size<2,verlauf.avoidSet(r.seen));verlauf.mark(r.questions);if(r.ladder)r.ladder=ladder.setup();r.phase='lobby';r.i=-1;r.game++;
-  r.answers.clear();r.bananas.clear();r.bananaUsed.clear();r.pacts.clear();r.pactUsed.clear();r.keller=null;r.mitlaeufer=null;r.retry=null;r.tiebreak=null;spass.reset(r);r.deadline=0;r.startsAt=0;
+  r.answers.clear();r.bananas.clear();r.bananaUsed.clear();r.pacts.clear();r.pactUsed.clear();r.keller=null;r.mitlaeufer=null;r.retry=null;r.tiebreak=null;r.mini=null;spass.reset(r);r.deadline=0;r.startsAt=0;
   for(const x of r.players.values())x.score=0;
  }
  else if(b.action==='cashout'){if(!ladder.cashOut(r))error(409,'Du kannst nur direkt nach der zweiten Sicherheitsstufe aussteigen.');r.phase='end';}
@@ -169,7 +174,7 @@ const server=http.createServer(async(req,res)=>{
   if(r.controllerOnly&&r.phase==='result'&&r.questions[r.i].type==='estimate'&&Date.now()-r.revealedAt<1350)error(409,'Die Auflösung läuft noch.');
   if(r.show&&r.phase==='lobby'&&!r.solo&&r.questions.some(q=>q.type==='crowd')!==(r.players.size>=2)){r.questions=mix.pickShow(classics,r.players.size<2,verlauf.avoidSet(r.seen,r.previousQuestions));verlauf.mark(r.questions);}
   if(r.ladder?.failed||r.i+1===r.questions.length&&!stechen.start(r))r.phase='end';
-  else{if(r.phase==='result'&&r.i===3)keller.apply(r);r.i++;r.retry=null;r.answers.clear();const q=r.questions[r.i];mix.startClock(r,'question',q.text+(q.options?' '+q.options.join(' '):''));bluff.begin(r);}
+  else{if(r.phase==='result'&&r.i===3)keller.apply(r);r.i++;r.retry=null;r.answers.clear();const q=r.questions[r.i];mix.startClock(r,'question',q.text+(q.options?' '+q.options.join(' '):''));bluff.begin(r);minispiel.begin(r);}
  }else error(409,'Diese Aktion ist gerade nicht möglich.');
  send(200,summary(r,p));
  }catch(e){send(e.status||500,{error:e.status?e.message:'Beim Server ist ein Fehler aufgetreten.',code:e.status?e.code:undefined});if(!e.status)console.error(e);}

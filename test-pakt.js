@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),{spawn}=require('node:child_process');
 const port=18791,child=spawn(process.execPath,[__dirname+'/server.js'],{
- env:{...process.env,PORT:String(port),SPIELSTAND:'aus',PUBLIC_ORIGIN:'',HOST_PASSWORD:''},stdio:['ignore','pipe','inherit'],
+ env:{...process.env,PORT:String(port),SPIELSTAND:'aus',MINISPIEL:'aus',PUBLIC_ORIGIN:'',HOST_PASSWORD:''},stdio:['ignore','pipe','inherit'],
 });
 const ready=new Promise((yes,no)=>{child.stdout.once('data',yes);child.once('exit',c=>no(Error('Quizfunk exited '+c)))});
 async function api(path,p,status=200){

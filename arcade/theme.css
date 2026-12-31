@@ -506,3 +506,35 @@ img.pixel-result-icon{width:calc(var(--w,9)*var(--px)*1.6);height:auto;image-ren
 /* Long names are cut, not wrapped. */
 body[data-view=screen] .score .who{white-space:nowrap;overflow:hidden;display:block;text-overflow:ellipsis}
 body[data-view=screen]:not([data-phase=end]) .score .who .nick{display:block;overflow:hidden;text-overflow:ellipsis}
+
+/* Keep the game cabinet centred and stretch it across the available
+   safe width on phones. A flex-column with align-items:start otherwise
+   shrinks short question/result panels to their intrinsic width. */
+@media(max-width:760px){
+ body>header,body>main{
+  width:min(var(--stage),calc(100% - max(6px,env(safe-area-inset-left)) - max(6px,env(safe-area-inset-right))));
+  max-width:100%;
+ }
+ body>main{align-items:stretch}
+ body>main>.cabinet,body>main>.arcade-sidebar{width:100%;min-width:0;max-width:100%}
+ .pane,.round-content,.lobby-layout,.lobby-layout>div,.entry-panel,.round-actions>*{min-width:0;max-width:100%}
+ .round-meta>*,.score .who,.score .with-avatar,.pill .nameplate{min-width:0;overflow-wrap:anywhere}
+ .lobby-layout,body[data-view=screen][data-phase=lobby] .lobby-layout{grid-template-columns:minmax(0,1fr)}
+ .lobby-layout .qr-tile{justify-self:center;max-width:100%}
+ .roster .pill{max-width:100%}
+ .choice span,.question,.room-code strong,.round-actions button{overflow-wrap:anywhere}
+ .round-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .view-choice .row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pad-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .clockline .fuse{min-width:0;flex:0 1 38%}
+ .clockline .track{min-width:0}
+ body[data-view=controller] .round-meta{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.3em .5em;align-items:center}
+ body[data-view=controller] .round-meta>span:first-child{grid-column:1;text-align:left}
+ body[data-view=controller] .round-meta>b{grid-column:1/-1;grid-row:2;justify-self:center}
+ body[data-view=controller] .round-meta>.me-avatar{grid-column:2;grid-row:1;justify-self:end;white-space:normal;text-align:right}
+ body[data-view=controller] .round-meta .pixel-avatar{width:1.5em;height:1.5em}
+ body[data-view=controller] #typed{width:100%;min-width:0;text-align:center}
+ body[data-view=controller] #typed input{font-size:clamp(20px,5.8vw,28px);max-width:100%;text-align:center}
+ body[data-view=controller] .status-line{text-align:center}
+ .entry-panel input,.entry-panel textarea,.entry-panel select{min-width:0;max-width:100%}
+}

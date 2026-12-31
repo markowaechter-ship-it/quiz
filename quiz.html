@@ -119,6 +119,7 @@ const button=(id,label,second=false)=>'<button id="'+id+'"'+(second?' class="sec
 const wire=(id,fn)=>{if($(id))$(id).onclick=fn};
 function fitPage(){
  if(!page?.style||!window.requestAnimationFrame)return;
+ if(document.activeElement?.closest?.('#typed'))return;
  if(fitPage.waiting)return;
  fitPage.waiting=window.requestAnimationFrame(()=>{
   fitPage.waiting=0;page.style.zoom='';
@@ -484,9 +485,49 @@ function resultBadge(s,player){
  return '<div class="result-badge result-badge--'+tone+'" role="status">'+pixelIcon(tone)+'<div><b>'+esc(label)+'</b>'+(detail?'<span>'+esc(detail)+'</span>':'')+'</div></div>';
 }
 function isReading(s){return Date.now()+s.offset<s.startsAt}
+// Patch the two sides of an anchor without detaching it or its ancestors.
+ // Safari closes the software keyboard when a focused input is removed;
+ // assigning its value and focusing a newly created input does not fix that.
+function patchAround(anchor,fresh){
+ const parent=anchor.parentNode, nextParent=fresh.parentNode;
+ const oldNodes=Array.from(parent.childNodes), newNodes=Array.from(nextParent.childNodes);
+ const oldIndex=oldNodes.indexOf(anchor), newIndex=newNodes.indexOf(fresh);
+ function sync(oldGroup,newGroup,before){
+  for(let i=0;i<Math.max(oldGroup.length,newGroup.length);i++){
+   const old=oldGroup[i], next=newGroup[i];
+   if(!next)old.remove();
+   else if(!old)parent.insertBefore(next,before);
+   else if(!old.isEqualNode(next))old.replaceWith(next);
+  }
+ }
+ sync(oldNodes.slice(0,oldIndex),newNodes.slice(0,newIndex),anchor);
+ sync(oldNodes.slice(oldIndex+1),newNodes.slice(newIndex+1),null);
+}
+function renderView(view,sameRound){
+ const form=$('typed');
+ if(sameRound&&form&&typeof document.createElement==='function'){
+  const template=document.createElement('template');template.innerHTML=view;
+  const next=template.content.querySelector('#typed');
+  const content=form.parentNode, nextContent=next?.parentNode;
+  // Only keep a matching live form in the same round. When it is submitted,
+  // expires, or the phase changes, render normally and remove it.
+  if(next&&form.isEqualNode(next)&&content?.classList.contains('round-content')&&nextContent?.classList.contains('round-content')&&content.parentNode===app&&nextContent.parentNode===template.content){
+   patchAround(content,nextContent);
+   patchAround(form,next);
+   return;
+  }
+ }
+ app.innerHTML=view;
+}
 function draw(s,before){
  const reading=isReading(s),settling=s.phase==='result'&&s.question?.type==='estimate'&&Date.now()+s.offset<s.revealedAt+1350;
- const signature=JSON.stringify([s.question?.stage,s.question?.event?.id==='wirbel'&&s.phase==='question'?Math.floor((Date.now()+s.offset-s.startsAt)/3000):0,s.phase,s.i,s.participants,s.answered,s.selected,s.me,s.controls,s.pairing,reading,settling,s.banana,s.pact,s.game,s.keller,s.mitlaeufer,s.retry,s.ladder]);if(signature===drawKey)return;const draft=$('typed')?.elements.answer?.value, bananaDraft=$('banana-target')?.value,pactDraft=$('pact-target')?.value, previous=drawKey?JSON.parse(drawKey):[], focus=document.activeElement?.id, qrOpen=$('lobby-qr')?.open, activePanel=['score-panel','banana-panel','pact-panel'].find(id=>$(id)?.open);drawKey=signature;
+ // A new question, attempt or Bluff stage must never inherit the previous draft.
+ const round=[s.phase,s.i,s.game,s.startsAt,s.question?.stage,s.question?.text,s.question?.type];
+ const signature=JSON.stringify([round,s.question?.event?.id==='wirbel'&&s.phase==='question'?Math.floor((Date.now()+s.offset-s.startsAt)/3000):0,s.participants,s.answered,s.selected,s.me,s.controls,s.pairing,reading,settling,s.banana,s.pact,s.keller,s.mitlaeufer,s.retry,s.ladder]);
+ if(signature===drawKey)return;
+ const previous=drawKey?JSON.parse(drawKey)[0]:[], sameRound=JSON.stringify(previous)===JSON.stringify(JSON.parse(signature)[0]);
+ const bananaDraft=$('banana-target')?.value,pactDraft=$('pact-target')?.value,focus=document.activeElement?.id,qrOpen=$('lobby-qr')?.open,activePanel=['score-panel','banana-panel','pact-panel'].find(id=>$(id)?.open);
+ drawKey=signature;
  const host=role==='host', screen=role==='screen'||(host&&s.controllerOnly), player=role==='player'||(host&&s.solo&&!s.controllerOnly), controls=s.controllerOnly?s.controls:host, timed=s.phase==='question';
  skin(player?'controller':'screen',s.phase);
  // The live stage behind the page (arcade/kulisse.js) follows these attributes.
@@ -595,8 +636,8 @@ function draw(s,before){
   view+='</div>';
 
  }
- app.innerHTML=view;tick();fitPage();
- const phaseChanged=previous[0]!==s.phase||previous[1]!==s.i;
+ renderView(view,sameRound);tick();fitPage();
+ const phaseChanged=!sameRound;
  if(phaseChanged){app.classList.toggle('enter',false);void app.offsetWidth;app.classList.toggle('enter',true);}
  const sequenced=s.phase==='result'&&s.question?.type!=='estimate';
  app.classList.toggle('reveal-seq',sequenced);app.classList.toggle('remote-result',remote&&s.phase==='result');
@@ -609,8 +650,6 @@ function draw(s,before){
  if(!settling&&s.phase==='result'&&Date.now()+s.offset-(s.revealedAt??0)<2400&&lastPresentation!==[s.code,s.game,s.i,s.revealedAt].join(':'))app.classList.add?.('reveal-live');
  else app.classList.remove('reveal-live');
  if(!settling)present(s,player,screen,before);
- const sameRound=previous[0]===s.phase&&previous[1]===s.i;
- if(sameRound&&draft!==undefined&&$('typed'))$('typed').elements.answer.value=draft;
  if(timed&&previous[1]!==s.i)document.documentElement?.scrollTo(0,0);
  wire('cashout',()=>act('control',{action:'cashout'}));wire('next',()=>act('control',{action:'next'}));wire('reveal',()=>act('control',{action:'reveal'}));wire('finish',reset);wire('rematch',()=>act('control',{action:'rematch'}));
  if(player&&s.pact){
@@ -637,7 +676,7 @@ function draw(s,before){
   for(let i=0;i<12;i++)wire('a'+i,()=>{window.PixelShow?.vibrate(18);window.PixelAudio?.sfx?.('lock');act('answer',{answer:i,i:s.i,phase:s.phase,retry:!!s.retry?.active,game:s.game});});
   if($('typed'))$('typed').onsubmit=e=>{e.preventDefault();const v=new FormData(e.target).get('answer');act('answer',{answer:s.question?.type==='bluff'?String(v):Number(v),i:s.i,phase:s.phase,retry:!!s.retry?.active,game:s.game})};
  }
- if(sameRound&&focus&&['banana-target','pact-target','estimate-answer','bluff-answer','next','reveal'].includes(focus))$(focus)?.focus?.({preventScroll:true});
+ if(sameRound&&focus&&document.activeElement?.id!==focus&&['banana-target','pact-target','next','reveal'].includes(focus))$(focus)?.focus?.({preventScroll:true});
 }
 function tick(){
  soundtrack();
